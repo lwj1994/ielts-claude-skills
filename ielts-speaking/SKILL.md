@@ -29,7 +29,7 @@ metadata:
 
 ## 学习记录（SQLite）
 
-五个雅思 Skill 共用当前工作区里的 `.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。
+六个雅思 Skill 共用当前工作区里的 `.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。
 
 - 所有路径都相对**当前工作区根目录**（启动 Claude Code 的目录）。执行命令前不要 `cd` 到别处。
 - 数据库、模考试卷、听力音频、语音模型全部放在 `.ielts/` 里，不写到工作区以外。`.ielts/.gitignore` 内容是 `*`，整个目录不会被 git 提交。
@@ -40,8 +40,8 @@ metadata:
 ```bash
 mkdir -p .ielts && echo '*' > .ielts/.gitignore && sqlite3 -header .ielts/ielts.db <<'IELTS_SQL'
 -- schema:begin
--- 五个 ielts* Skill 共用这份建表语句（schema:begin 到 schema:end）。修改时五个 SKILL.md 一起改，改完运行 python3 scripts/check_schema.py
-PRAGMA user_version = 2;
+-- 六个 ielts* Skill 共用这份建表语句（schema:begin 到 schema:end）。修改时六个 SKILL.md 一起改，改完运行 python3 scripts/check_schema.py
+PRAGMA user_version = 3;
 CREATE TABLE IF NOT EXISTS profile (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   module TEXT,
@@ -125,6 +125,22 @@ CREATE TABLE IF NOT EXISTS exam_attempts (
   reading_record_id INTEGER REFERENCES reading_records(id) ON DELETE SET NULL,
   listening_band REAL,
   reading_band REAL
+);
+CREATE TABLE IF NOT EXISTS study_words (
+  word TEXT PRIMARY KEY,
+  box INTEGER NOT NULL DEFAULT 0,
+  due_at TEXT,
+  reviews INTEGER NOT NULL DEFAULT 0,
+  lapses INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS study_marks (
+  material_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('sentence','grammar')),
+  item_key TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('hard','done')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  PRIMARY KEY (material_id, kind, item_key)
 );
 -- schema:end
 SELECT target_band, speaking FROM profile;

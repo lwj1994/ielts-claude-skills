@@ -1,7 +1,7 @@
 ---
 name: ielts-uninstall
 description: |
-  卸载雅思 AI 教练系统，并清理它产生的所有文件：工作区 .ielts/（学习记录、模考试卷、听力音频、语音模型和 Python 环境）、已安装的 ielts* Skill、旧版本留在 ~/.ielts 的数据。先列清单和大小，用户确认后才删除。
+  卸载雅思 AI 教练系统，并清理它产生的所有文件：工作区 .ielts/（学习记录、模考试卷、学习材料、听力音频、语音模型和 Python 环境）、已安装的 ielts* Skill、旧版本留在 ~/.ielts 的数据。先列清单和大小，用户确认后才删除。
   触发方式：/ielts-uninstall、「卸载雅思」「删除雅思 skill」「清理雅思数据」
 metadata:
   version: 1.0.0
@@ -21,12 +21,13 @@ metadata:
 |------|------|---------|
 | `.ielts/ielts.db` | 学习档案、作文、错题、同义替换、口语故事、模考成绩 | 所有雅思 Skill |
 | `.ielts/exams/` | 模考试卷和合成的听力音频 | `/ielts-exam` |
+| `.ielts/study/` | 学习材料（单词表、逐句原文、语法点）和逐句 / 逐词音频 | `/ielts-study` |
 | `.ielts/tts/` | Kokoro 语音模型（约 355 MB）、Python 虚拟环境、uv 下载的 Python 和缓存 | `/ielts-exam` 安装听力合成时 |
-| `~/.claude/skills/<名字>/` 或 `.claude/skills/<名字>/` | Skill 本身：`ielts`、`ielts-writing`、`ielts-reading`、`ielts-speaking`、`ielts-exam`、`ielts-uninstall` | 用户安装时复制 |
+| `~/.claude/skills/<名字>/` 或 `.claude/skills/<名字>/` | Skill 本身：`ielts`、`ielts-writing`、`ielts-reading`、`ielts-speaking`、`ielts-exam`、`ielts-study`、`ielts-uninstall` | 用户安装时复制 |
 | `~/.ielts/` | 旧版本（v1.1）放在用户主目录的数据，新版本不再使用 | 旧版本 |
-| 浏览器 `localStorage` | 机考页面里**还没交卷**的作答进度（键名 `ielts-exam:<试卷 id>`） | 机考页面 |
+| 浏览器 `localStorage` | 机考页面里**还没交卷**的作答进度（键名 `ielts-exam:<试卷 id>`）；学习站的显示设置（键名 `ielts-study:settings`） | 机考页面、学习站 |
 
-另外，如果机考服务还在后台运行，要先停掉。
+另外，如果机考服务或学习站服务还在后台运行，要先停掉。
 
 ---
 
@@ -37,7 +38,7 @@ metadata:
 ```bash
 pgrep -fl "server.py serve" | grep -i ielts
 du -sh .ielts .ielts/* .ielts/tts/* ~/.ielts 2>/dev/null
-for d in ielts ielts-writing ielts-reading ielts-speaking ielts-exam ielts-uninstall; do
+for d in ielts ielts-writing ielts-reading ielts-speaking ielts-exam ielts-study ielts-uninstall; do
   for base in ~/.claude/skills .claude/skills; do [ -d "$base/$d" ] && du -sh "$base/$d"; done
 done
 sqlite3 .ielts/ielts.db "SELECT 'writing', COUNT(*) FROM writing_records UNION ALL SELECT 'reading', COUNT(*) FROM reading_records UNION ALL SELECT 'listening', COUNT(*) FROM listening_records UNION ALL SELECT 'stories', COUNT(*) FROM speaking_stories UNION ALL SELECT 'exams', COUNT(*) FROM exam_attempts;" 2>/dev/null
@@ -49,8 +50,8 @@ sqlite3 .ielts/ielts.db "SELECT 'writing', COUNT(*) FROM writing_records UNION A
 
 | 选项 | 删除 | 保留 |
 |------|------|------|
-| A. 全部卸载 | 机考服务、`.ielts/`、所有雅思 Skill、旧的 `~/.ielts/` | 无 |
-| B. 只清数据 | 机考服务、`.ielts/`、旧的 `~/.ielts/` | Skill（以后还能重新开始用） |
+| A. 全部卸载 | 机考服务、学习站服务、`.ielts/`、所有雅思 Skill、旧的 `~/.ielts/` | 无 |
+| B. 只清数据 | 机考服务、学习站服务、`.ielts/`、旧的 `~/.ielts/` | Skill（以后还能重新开始用） |
 | C. 只删语音模型 | `.ielts/tts/` | 学习记录、试卷、Skill（听力改用浏览器朗读，或以后重装） |
 
 选 A 或 B 时，先问一句要不要备份学习记录。要备份就先执行（备份文件放在工作区根目录，用户自己保管）：
@@ -63,10 +64,11 @@ cp .ielts/ielts.db "ielts-backup-$(date +%Y%m%d).db"
 
 用户确认后，按选项执行对应的命令。只执行用户选的那一组。
 
-**停掉机考服务**（A、B）：
+**停掉机考服务和学习站服务**（A、B）：
 
 ```bash
 pkill -f "ielts-exam/server.py serve" || true
+pkill -f "ielts-study/server.py serve" || true
 ```
 
 **删除工作区数据**（A、B）：
@@ -84,7 +86,7 @@ rm -rf ~/.ielts
 **删除 Skill**（仅 A）：只删 Step 1 里实际存在的目录，逐个写出完整路径，例如：
 
 ```bash
-rm -rf ~/.claude/skills/ielts ~/.claude/skills/ielts-writing ~/.claude/skills/ielts-reading ~/.claude/skills/ielts-speaking ~/.claude/skills/ielts-exam ~/.claude/skills/ielts-uninstall
+rm -rf ~/.claude/skills/ielts ~/.claude/skills/ielts-writing ~/.claude/skills/ielts-reading ~/.claude/skills/ielts-speaking ~/.claude/skills/ielts-exam ~/.claude/skills/ielts-study ~/.claude/skills/ielts-uninstall
 ```
 
 **只删语音模型**（仅 C）：
@@ -99,7 +101,7 @@ rm -rf .ielts/tts
 
 - 删了什么、一共释放多少空间
 - 还剩什么（例如选了 B，Skill 还在）
-- 浏览器里没交卷的作答进度不会自动删；需要的话，在浏览器设置里清除 `127.0.0.1` 的网站数据
+- 浏览器里没交卷的作答进度和学习站设置不会自动删；需要的话，在浏览器设置里清除 `127.0.0.1` 的网站数据
 - 选了 A：重启 Claude Code 后，雅思相关的命令就不会再出现
 
 ---

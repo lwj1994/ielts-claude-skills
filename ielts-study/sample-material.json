@@ -1,0 +1,212 @@
+{
+ "id": "sample",
+ "title": "报名游泳课（示例）",
+ "kind": "listening",
+ "source": "示例模考 sample（听力 Part 1 前 11 句）",
+ "module": "General",
+ "created_at": "2026-11-30",
+ "intro": "打电话报名成人游泳课。Part 1 表格填空，考日期改口和会员 / 非会员价格。",
+ "voices": {
+  "Receptionist": "bf_emma",
+  "Daniel": "bm_lewis"
+ },
+ "sentences": [
+  {
+   "no": 1,
+   "speaker": "Receptionist",
+   "text": "Good morning, Riverside Leisure Centre. How can I help you?",
+   "zh": "早上好，这里是 Riverside 休闲中心。有什么可以帮您？"
+  },
+  {
+   "no": 2,
+   "speaker": "Daniel",
+   "text": "Hi, I'm calling about the swimming lessons for adults. I saw a leaflet at the library.",
+   "zh": "你好，我想问一下成人游泳课。我在图书馆看到了宣传单。"
+  },
+  {
+   "no": 3,
+   "speaker": "Receptionist",
+   "text": "Of course. We run two adult courses at the moment, a beginners' course and an improvers' course. Which one were you interested in?",
+   "zh": "好的。我们现在有两个成人班：初级班和提高班。您对哪个感兴趣？"
+  },
+  {
+   "no": 4,
+   "speaker": "Daniel",
+   "text": "Well, I can swim a bit, but not very well, so probably the improvers' one.",
+   "zh": "嗯，我会游一点，但游得不好，大概是提高班吧。"
+  },
+  {
+   "no": 5,
+   "speaker": "Receptionist",
+   "text": "Right. The improvers' course used to be on Tuesday evenings, but we moved it this term, so it now meets on Thursdays.",
+   "zh": "好的。提高班以前是周二晚上，但这学期改了，现在是周四上课。",
+   "note": "Q1：Tuesday 是以前的时间，现在是 Thursday"
+  },
+  {
+   "no": 6,
+   "speaker": "Daniel",
+   "text": "Thursday is fine. What time does it start?",
+   "zh": "周四可以。几点开始？"
+  },
+  {
+   "no": 7,
+   "speaker": "Receptionist",
+   "text": "The session begins at seven fifteen and finishes at a quarter to nine.",
+   "zh": "七点十五分开始，八点四十五分结束。",
+   "note": "Q2：seven fifteen 写成 7.15"
+  },
+  {
+   "no": 8,
+   "speaker": "Daniel",
+   "text": "OK. And how long does the course last?",
+   "zh": "好的。课程一共多久？"
+  },
+  {
+   "no": 9,
+   "speaker": "Receptionist",
+   "text": "It runs for eight weeks.",
+   "zh": "一共八周。"
+  },
+  {
+   "no": 10,
+   "speaker": "Daniel",
+   "text": "And how much is it?",
+   "zh": "多少钱？"
+  },
+  {
+   "no": 11,
+   "speaker": "Receptionist",
+   "text": "If you're a member of the centre, it's seventy-two pounds. Otherwise the full price is ninety-six pounds.",
+   "zh": "如果您是中心会员，是 72 英镑；不是会员的话全价是 96 英镑。",
+   "note": "Q4：72 是会员价，96 才是非会员价"
+  }
+ ],
+ "words": [
+  {
+   "word": "leisure centre",
+   "ipa": "/ˈleʒə ˌsentə/",
+   "meaning": "休闲中心（有泳池、健身房）",
+   "group": "场所",
+   "example": "Riverside Leisure Centre",
+   "sentence": 1
+  },
+  {
+   "word": "leaflet",
+   "ipa": "/ˈliːflət/",
+   "meaning": "宣传单",
+   "group": "场所",
+   "example": "I saw a leaflet at the library",
+   "sentence": 2
+  },
+  {
+   "word": "beginners' course",
+   "ipa": "/bɪˈɡɪnəz kɔːs/",
+   "meaning": "初级班",
+   "group": "课程",
+   "example": "a beginners' course",
+   "sentence": 3,
+   "dict": "beginner"
+  },
+  {
+   "word": "improvers' course",
+   "ipa": "/ɪmˈpruːvəz kɔːs/",
+   "meaning": "提高班",
+   "group": "课程",
+   "example": "an improvers' course",
+   "sentence": 3,
+   "dict": "improver"
+  },
+  {
+   "word": "term",
+   "ipa": "/tɜːm/",
+   "meaning": "学期",
+   "group": "课程",
+   "example": "we moved it this term",
+   "sentence": 5
+  },
+  {
+   "word": "member",
+   "ipa": "/ˈmembə/",
+   "meaning": "会员",
+   "group": "价格",
+   "example": "If you're a member of the centre",
+   "sentence": 11
+  },
+  {
+   "word": "full price",
+   "ipa": "/fʊl praɪs/",
+   "meaning": "全价",
+   "group": "价格",
+   "example": "Otherwise the full price is ninety-six pounds",
+   "sentence": 11,
+   "dict": "price"
+  }
+ ],
+ "grammar": [
+  {
+   "id": "used-to",
+   "title": "used to 以前常常",
+   "pattern": "used to + 动词原形",
+   "explain": "说过去的习惯或状态，现在已经不是这样了。听到 used to，说明后面很可能要说“现在变了”。",
+   "examples": [
+    {
+     "en": "The improvers' course used to be on Tuesday evenings",
+     "zh": "提高班以前在周二晚上",
+     "sentence": 5
+    },
+    {
+     "en": "I used to live in Leeds.",
+     "zh": "我以前住在利兹。"
+    }
+   ],
+   "tip": "used to 后面的信息通常是干扰项，答案在 but / now 后面。",
+   "practice": [
+    {
+     "q": "“The shop used to open at eight, but now it opens at nine.” 现在几点开门？",
+     "a": "九点。"
+    }
+   ]
+  },
+  {
+   "id": "if-otherwise",
+   "title": "If…, otherwise… 如果…否则…",
+   "pattern": "If + 条件, 结果 1. Otherwise + 结果 2.",
+   "explain": "把两种情况放在一起说，常用来给出两个价格或两种安排。",
+   "examples": [
+    {
+     "en": "If you're a member of the centre, it's seventy-two pounds.",
+     "zh": "如果您是会员，是 72 英镑。",
+     "sentence": 11
+    },
+    {
+     "en": "Otherwise the full price is ninety-six pounds.",
+     "zh": "否则全价是 96 英镑。",
+     "sentence": 11
+    }
+   ],
+   "tip": "听到 if 和 otherwise，马上分清两个数字各对应哪种人。",
+   "practice": [
+    {
+     "q": "会员 £72，非会员 £96。题目问 non-members，填多少？",
+     "a": "96"
+    }
+   ]
+  }
+ ],
+ "tips": [
+  {
+   "title": "改口：以现在的为准",
+   "body": "used to、but we moved it 后面才是现在的安排。",
+   "examples": [
+    "Tuesday → Thursday（Q1）"
+   ]
+  },
+  {
+   "title": "两个价格二选一",
+   "body": "会员价和非会员价都会说，看清题目问哪个。",
+   "examples": [
+    "member £72 / full price £96（Q4）"
+   ]
+  }
+ ]
+}

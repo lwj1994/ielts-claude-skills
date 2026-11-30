@@ -16,7 +16,7 @@
 
 ## 先说清楚：这个仓库里有什么
 
-这个仓库公开的是 **v1.2 免费版**，包括 6 个 Skill：
+这个仓库公开的是 **v1.2 免费版**，包括 7 个 Skill：
 
 | Skill | 能帮你做什么 | 常用说法 |
 |---|---|---|
@@ -25,6 +25,7 @@
 | `/ielts-reading` | 阅读错题分析、同义替换、T/F/NG 拆解 | “这道阅读为什么错” |
 | `/ielts-speaking` | Part 2 故事、Part 3 追问和表达训练 | “帮我准备口语素材” |
 | `/ielts-exam` | 浏览器机考模拟：听力 / 阅读 / 写作计时作答，自动判分和讲评 | “来一套模考” |
+| `/ielts-study` | 私人学习站：把做过的题拆成单词表、逐句精听、语法点，在浏览器里复习 | “把这套听力做成学习材料” |
 | `/ielts-uninstall` | 列出并清理这套系统产生的所有文件 | “卸载雅思” |
 
 免费版会把基础学习记录存在**当前工作区**的 `.ielts/ielts.db`（SQLite），各个 Skill 共用：
@@ -36,8 +37,9 @@
 | 阅读错题的题型、错因和同义替换 | `/ielts-reading` | 点名反复犯的错；说「复习同义替换」抽查词表 |
 | 口语万能故事和覆盖的话题 | `/ielts-speaking` | 新话题先用已有故事改，不重复准备 |
 | 模考答卷、听力 / 阅读得分和估分 | `/ielts-exam` | 讲评时逐题归因，错题并入听力 / 阅读统计 |
+| 单词复习进度、难句和已学会的语法点 | `/ielts-study` | 忘得多的词下次优先出现；按难句类型安排下一份材料 |
 
-所有数据（学习记录、模考试卷、听力音频、语音模型）都放在工作区的 `.ielts/` 目录里，不写到别处。目录里自带 `.gitignore`，不会被 git 提交。想清理时说「卸载雅思」，`/ielts-uninstall` 会先列出清单和大小，你确认后再删。
+所有数据（学习记录、模考试卷、学习材料、听力音频、语音模型）都放在工作区的 `.ielts/` 目录里，不写到别处。目录里自带 `.gitignore`，不会被 git 提交。想清理时说「卸载雅思」，`/ielts-uninstall` 会先列出清单和大小，你确认后再删。
 
 需要系统里有 `sqlite3` 命令：macOS 和大多数 Linux 自带；Windows 需要自己安装（如 `winget install SQLite.SQLite`）。没有 `sqlite3` 时，Skill 会提示一次，然后照常训练、不保存记录。数据只在本机，不上传。
 
@@ -50,6 +52,17 @@
 - **需要什么**：Python 3（macOS 自带），本地服务只用标准库，不用装任何依赖。
 - **听力音频**：可选安装本地语音模型 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)（Apache-2.0，约 355 MB，另需约 100 MB Python 依赖，推荐用 [uv](https://docs.astral.sh/uv/) 安装），离线合成多角色、英音和美音混合的录音；Skill 会先征得你同意再下载，全部装在 `.ielts/tts/`。不装模型时，听力用浏览器自带的语音朗读。
 - **题源**：公开仓库只带一份原创示例卷，不含剑桥真题。
+
+### 私人学习站 `/ielts-study`
+
+- **做什么**：把你做过的听力（或阅读）原文备成一节课：25–40 个场景词、8–12 个原文里真实出现的语法点、这套题用到的出题套路。所有例句都来自你刚听过的录音。
+- **怎么学**：本地网页（`127.0.0.1:8770`）里有五块：
+  - **复习单词**：看词或听音想意思，自评「忘了 / 模糊 / 认识」，按间隔重复安排下次复习
+  - **单词本**：按场景分组，能遮住中文自测；每个词都链到剑桥词典，听真人录的英音和美音
+  - **精听**：逐句播放、0.7–1.0 倍速、单句循环、跟读停顿、遮住英文盲听、听写自动比对、标记难句
+  - **语法**：公式、讲解、能点开听的例句、小练习
+  - **听力技巧**：改口、数字对比、拼写这些套路，标着对应的题号
+- **需要什么**：和 `/ielts-exam` 一样只要 Python 3。装了 Kokoro 语音模型就逐句、逐词合成真人感的音频；没装就用浏览器朗读。
 
 **完整版 V5.0 不在这个公开仓库里。** 它是单独交付的付费产品，不会因为克隆本仓库自动获得。
 
@@ -169,12 +182,12 @@ Dashboard 和机考台需要 Node.js 18 或更高版本。Claude Code、Codex �
 
 ```bash
 # macOS / Linux
-cp -r ielts ielts-writing ielts-reading ielts-speaking ielts-exam ielts-uninstall ~/.claude/skills/
+cp -r ielts ielts-writing ielts-reading ielts-speaking ielts-exam ielts-study ielts-uninstall ~/.claude/skills/
 ```
 
 ```powershell
 # Windows PowerShell
-Copy-Item -Recurse ielts, ielts-writing, ielts-reading, ielts-speaking, ielts-exam, ielts-uninstall $env:USERPROFILE\.claude\skills\
+Copy-Item -Recurse ielts, ielts-writing, ielts-reading, ielts-speaking, ielts-exam, ielts-study, ielts-uninstall $env:USERPROFILE\.claude\skills\
 ```
 
 ### 方法二：克隆仓库
@@ -182,7 +195,7 @@ Copy-Item -Recurse ielts, ielts-writing, ielts-reading, ielts-speaking, ielts-ex
 ```bash
 git clone https://github.com/YANZHANLIN/ielts-claude-skills.git
 cd ielts-claude-skills
-cp -r ielts ielts-writing ielts-reading ielts-speaking ielts-exam ielts-uninstall ~/.claude/skills/
+cp -r ielts ielts-writing ielts-reading ielts-speaking ielts-exam ielts-study ielts-uninstall ~/.claude/skills/
 ```
 
 安装完成后重启 Claude Code，输入 `/ielts`，或者直接说“我要备考雅思”。
@@ -227,6 +240,15 @@ cp -r ielts ielts-writing ielts-reading ielts-speaking ielts-exam ielts-uninstal
 
 它会出题、启动本地机考页面并在浏览器打开。做完交卷后说「交卷了」，会得到估分、逐题错因和下一步练什么。想先体验，说「用示例卷」。
 
+### 学单词、精听、学语法
+
+```text
+/ielts-study
+把刚才那套听力做成学习材料。
+```
+
+它会挑单词、写语法讲解、逐句翻译，合成逐句和逐词音频，然后在浏览器打开学习站。之后每天说「打开学习网站」就能接着复习。
+
 ### 卸载
 
 ```text
@@ -251,6 +273,11 @@ ielts-claude-skills/
 │   ├── exam.html          # 机考页面
 │   ├── tts.py             # 听力合成（Kokoro）
 │   └── sample-exam.json   # 示例卷，也是试卷格式样例
+├── ielts-study/
+│   ├── SKILL.md
+│   ├── server.py          # 学习站服务（标准库）+ 音频合成命令
+│   ├── study.html         # 学习站页面
+│   └── sample-material.json  # 学习材料格式样例
 ├── ielts-uninstall/SKILL.md
 ├── scripts/check_schema.py
 ├── assets/v5/
@@ -258,14 +285,14 @@ ielts-claude-skills/
 └── LICENSE
 ```
 
-每个免费 Skill 都是一个文件夹加一个 `SKILL.md`，`ielts-exam` 另带几个脚本。Claude Code 通过文件里的 `name` 字段识别和触发。
+每个免费 Skill 都是一个文件夹加一个 `SKILL.md`，`ielts-exam` 和 `ielts-study` 另带几个脚本。Claude Code 通过文件里的 `name` 字段识别和触发。
 
 ---
 
 ## 二次开发
 
 1. Fork 本仓库。
-2. 修改对应的 `SKILL.md`。如果要改数据库表结构，五个用到数据库的 `SKILL.md` 里的建表语句（`-- schema:begin` 到 `-- schema:end`）要一起改，把 `PRAGMA user_version` 加 1，再运行 `python3 scripts/check_schema.py` 检查。
+2. 修改对应的 `SKILL.md`。如果要改数据库表结构，六个用到数据库的 `SKILL.md` 里的建表语句（`-- schema:begin` 到 `-- schema:end`）要一起改，把 `PRAGMA user_version` 加 1，再运行 `python3 scripts/check_schema.py` 检查。
 3. 重新复制到 `~/.claude/skills/`。
 4. 重启 Claude Code。
 

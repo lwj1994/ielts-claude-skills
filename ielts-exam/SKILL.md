@@ -35,7 +35,7 @@ metadata:
 
 ## 学习记录（SQLite）
 
-五个雅思 Skill 共用当前工作区里的 `.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。
+六个雅思 Skill 共用当前工作区里的 `.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。
 
 - 所有路径都相对**当前工作区根目录**（启动 Claude Code 的目录）。执行命令前不要 `cd` 到别处。
 - 数据库、模考试卷、听力音频、语音模型全部放在 `.ielts/` 里，不写到工作区以外。`.ielts/.gitignore` 内容是 `*`，整个目录不会被 git 提交。
@@ -46,8 +46,8 @@ metadata:
 ```bash
 mkdir -p .ielts && echo '*' > .ielts/.gitignore && sqlite3 -header .ielts/ielts.db <<'IELTS_SQL'
 -- schema:begin
--- 五个 ielts* Skill 共用这份建表语句（schema:begin 到 schema:end）。修改时五个 SKILL.md 一起改，改完运行 python3 scripts/check_schema.py
-PRAGMA user_version = 2;
+-- 六个 ielts* Skill 共用这份建表语句（schema:begin 到 schema:end）。修改时六个 SKILL.md 一起改，改完运行 python3 scripts/check_schema.py
+PRAGMA user_version = 3;
 CREATE TABLE IF NOT EXISTS profile (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   module TEXT,
@@ -131,6 +131,22 @@ CREATE TABLE IF NOT EXISTS exam_attempts (
   reading_record_id INTEGER REFERENCES reading_records(id) ON DELETE SET NULL,
   listening_band REAL,
   reading_band REAL
+);
+CREATE TABLE IF NOT EXISTS study_words (
+  word TEXT PRIMARY KEY,
+  box INTEGER NOT NULL DEFAULT 0,
+  due_at TEXT,
+  reviews INTEGER NOT NULL DEFAULT 0,
+  lapses INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS study_marks (
+  material_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('sentence','grammar')),
+  item_key TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('hard','done')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  PRIMARY KEY (material_id, kind, item_key)
 );
 -- schema:end
 SELECT module, target_band, exam_date, listening, reading, writing FROM profile;
@@ -343,6 +359,8 @@ export UV_PYTHON_INSTALL_DIR=.ielts/tts/python UV_CACHE_DIR=.ielts/tts/uv-cache 
    - 阅读 `cause` 只用：`定位错误`、`同义替换没识别`、`逻辑判断错误`、`超字数`、`超时`、`其他`。
    - `question_type`：听力写 JSON 里的题型（`completion` / `mcq` / `matching` …）；阅读用 `/ielts-reading` 题型表里的名字。
    - 作文没写（字数为 0）就不写 `writing_records`。
+
+4. 听力错得多（一个 Part 错一半以上）或用户说听不懂 → 建议用 `/ielts-study` 把这套题备成学习材料：单词表、逐句精听和听写、语法讲解，练熟后再用考试模式重做。
 
 ---
 

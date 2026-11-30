@@ -29,7 +29,7 @@ metadata:
 
 ## 学习记录（SQLite）
 
-五个雅思 Skill 共用当前工作区里的 `.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。
+六个雅思 Skill 共用当前工作区里的 `.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。
 
 - 所有路径都相对**当前工作区根目录**（启动 Claude Code 的目录）。执行命令前不要 `cd` 到别处。
 - 数据库、模考试卷、听力音频、语音模型全部放在 `.ielts/` 里，不写到工作区以外。`.ielts/.gitignore` 内容是 `*`，整个目录不会被 git 提交。
@@ -40,8 +40,8 @@ metadata:
 ```bash
 mkdir -p .ielts && echo '*' > .ielts/.gitignore && sqlite3 -header .ielts/ielts.db <<'IELTS_SQL'
 -- schema:begin
--- 五个 ielts* Skill 共用这份建表语句（schema:begin 到 schema:end）。修改时五个 SKILL.md 一起改，改完运行 python3 scripts/check_schema.py
-PRAGMA user_version = 2;
+-- 六个 ielts* Skill 共用这份建表语句（schema:begin 到 schema:end）。修改时六个 SKILL.md 一起改，改完运行 python3 scripts/check_schema.py
+PRAGMA user_version = 3;
 CREATE TABLE IF NOT EXISTS profile (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   module TEXT,
@@ -125,6 +125,22 @@ CREATE TABLE IF NOT EXISTS exam_attempts (
   reading_record_id INTEGER REFERENCES reading_records(id) ON DELETE SET NULL,
   listening_band REAL,
   reading_band REAL
+);
+CREATE TABLE IF NOT EXISTS study_words (
+  word TEXT PRIMARY KEY,
+  box INTEGER NOT NULL DEFAULT 0,
+  due_at TEXT,
+  reviews INTEGER NOT NULL DEFAULT 0,
+  lapses INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS study_marks (
+  material_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('sentence','grammar')),
+  item_key TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('hard','done')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  PRIMARY KEY (material_id, kind, item_key)
 );
 -- schema:end
 SELECT module, target_band, exam_date,
@@ -222,6 +238,7 @@ UPDATE profile SET exam_date = '2027-01-10', updated_at = datetime('now','localt
    - B. 我要练阅读
    - C. 我要准备口语素材
    - D. 我要做模拟考试
+   - E. 我要背单词、精听、学语法
 
 ### Step 2：路由
 
@@ -231,12 +248,14 @@ UPDATE profile SET exam_date = '2027-01-10', updated_at = datetime('now','localt
 | B | `/ielts-reading` | 阅读精读训练 |
 | C | `/ielts-speaking` | 口语素材生成 |
 | D | `/ielts-exam` | 浏览器机考模拟（听力 / 阅读 / 写作） |
+| E | `/ielts-study` | 私人学习站：单词复习、逐句精听、语法讲解 |
 
 智能识别：
 - 用户没选直接丢了一篇作文 → 直接进 `/ielts-writing`
 - 用户丢了阅读文章和题目 → 直接进 `/ielts-reading`
 - 用户问口语话题/Part 2 → 直接进 `/ielts-speaking`
 - 用户说「模考」「来一套题」「交卷了」→ 直接进 `/ielts-exam`
+- 用户说「听不懂」「学单词」「精听」「学习网站」→ 直接进 `/ielts-study`
 
 ---
 
@@ -286,7 +305,7 @@ UPDATE profile SET exam_date = '2027-01-10', updated_at = datetime('now','localt
 
 | 科目 | 工具 | 价值 |
 |------|--------|------|
-| 听力 | 自己练剑桥真题 + 精听；`/ielts-exam` 做听力模考 | ★★★☆☆ |
+| 听力 | `/ielts-exam` 做听力模考 + `/ielts-study` 逐句精听、背场景词 | ★★★☆☆ |
 | 阅读 | `/ielts-reading` | ★★★☆☆ |
 | 写作 | `/ielts-writing` | ★★★★★ |
 | 口语 | Gemini Live / ChatGPT Voice + `/ielts-speaking`（素材） | ★★★☆☆ |
@@ -301,6 +320,7 @@ UPDATE profile SET exam_date = '2027-01-10', updated_at = datetime('now','localt
 | `/ielts-reading` | 同义替换 + T/F/NG + 段落结构 | 「分析阅读」「这道为什么错」「同义替换」 |
 | `/ielts-speaking` | 话题分组 + 万能故事 + Part 3 预测 | 「口语素材」「话题分组」「万能故事」 |
 | `/ielts-exam` | 浏览器机考模拟 + 自动判分 + 讲评 | 「模考」「模拟考试」「来一套题」「交卷了」 |
+| `/ielts-study` | 私人学习站：单词间隔复习 + 逐句精听 / 听写 + 语法讲解 | 「学习网站」「学单词」「精听」「复习单词」 |
 
 ---
 
@@ -328,5 +348,6 @@ sqlite3 -header .ielts/ielts.db "SELECT date(created_at) AS day, task, overall, 
 - 你不分析阅读错题 → 「发给 /ielts-reading」
 - 你不生成口语素材 → 「发给 /ielts-speaking」
 - 你不出模考卷 → 「去 /ielts-exam」
+- 你不备单词表和精听材料 → 「去 /ielts-study」
 - 你不做心理咨询
 - 你做你的事：摸底、维护档案、路由、给建议

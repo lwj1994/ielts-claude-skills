@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的雅思学习站</title>
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --ink: #1f2328; --muted: #6b7078; --line: #e4e2dc;
+  --accent: #1f6f6b; --accent-soft: #e2f0ee; --warn: #b4531a; --warn-soft: #fbeadf;
+  --good: #2f7d32; --good-soft: #e5f2e5; --bad: #b3261e; --bad-soft: #fbe4e2;
+  --s1: #3d5a98; --s1-soft: #e6ecf7; --s2: #8a4b8f; --s2-soft: #f3e7f4;
+  --radius: 12px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16181b; --panel: #1f2226; --ink: #e8e6e1; --muted: #9a9ea6; --line: #30343a;
+    --accent: #5bb6ae; --accent-soft: #1c3533; --warn: #e39a62; --warn-soft: #3a2a1f;
+    --good: #7cc47f; --good-soft: #203321; --bad: #f08a82; --bad-soft: #3b2120;
+    --s1: #8fa8e0; --s1-soft: #232c3d; --s2: #d29ad6; --s2-soft: #342538;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.layout { display: grid; grid-template-columns: 210px 1fr; min-height: 100vh; }
+nav.side { position: sticky; top: 0; height: 100vh; padding: 24px 14px; border-right: 1px solid var(--line); background: var(--panel); }
+.brand { font-weight: 700; font-size: 17px; padding: 0 10px 4px; }
+.brand-sub { color: var(--muted); font-size: 12px; padding: 0 10px 18px; }
+nav.side a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--ink); margin-bottom: 2px; }
+nav.side a:hover { background: var(--bg); }
+nav.side a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+nav.side .count { margin-left: auto; font-size: 12px; background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 0 7px; }
+main { padding: 28px 36px 80px; max-width: 980px; width: 100%; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 28px 0 12px; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+.grid { display: grid; gap: 12px; }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.tile .n { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.tile .l { color: var(--muted); font-size: 13px; }
+.todo { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+.todo + .todo { border-top: 1px solid var(--line); }
+.todo .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; flex: none; }
+.todo .t { font-weight: 600; }
+.todo .d { color: var(--muted); font-size: 13px; }
+.todo .go { margin-left: auto; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.small { padding: 2px 9px; font-size: 13px; }
+.btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: default; }
+.play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); display: inline-grid; place-items: center; flex: none; font-size: 11px; padding: 0; }
+.play:hover { border-color: var(--accent); color: var(--accent); }
+.pill { display: inline-block; font-size: 12px; border-radius: 10px; padding: 0 8px; line-height: 20px; white-space: nowrap; }
+.pill.new { background: var(--line); color: var(--muted); }
+.pill.learning { background: var(--warn-soft); color: var(--warn); }
+.pill.mastered { background: var(--good-soft); color: var(--good); }
+.pill.due { background: var(--bad-soft); color: var(--bad); }
+.muted { color: var(--muted); }
+.ipa { color: var(--muted); font-family: "Lucida Sans Unicode", "Arial Unicode MS", sans-serif; font-size: 13px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.toolbar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.toolbar label { color: var(--muted); font-size: 13px; }
+.ctl { display: inline-flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 4px 10px; font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; }
+input[type=search], input[type=text] { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+input[type=search] { min-width: 200px; }
+.sticky { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 4px; }
+
+/* 单词本 */
+.wgroup h3 { font-size: 14px; color: var(--muted); font-weight: 600; margin: 22px 0 8px; }
+.wrow { display: grid; grid-template-columns: 30px minmax(150px, 210px) 1fr auto; gap: 4px 14px; align-items: start; padding: 12px 16px; }
+.wrow + .wrow { border-top: 1px solid var(--line); }
+.wrow .w { font-weight: 650; font-size: 16px; }
+.dict-link { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; margin-top: 3px; color: var(--accent); }
+.dict-link:hover { border-color: var(--accent); }
+.wrow .m.hidden { color: transparent; background: var(--line); border-radius: 4px; cursor: pointer; user-select: none; }
+.wrow .ex { grid-column: 2 / 4; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13.5px; }
+.wrow .ex .play { width: 24px; height: 24px; font-size: 9px; }
+mark { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
+
+/* 复习卡片 */
+.review { max-width: 560px; margin: 0 auto; }
+.progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 6px 0 18px; }
+.progress > div { height: 100%; background: var(--accent); transition: width .2s; }
+.flash { text-align: center; padding: 34px 26px 26px; min-height: 300px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.flash .word { font-size: 34px; font-weight: 700; }
+.flash .play { width: 46px; height: 46px; font-size: 15px; }
+.flash .meaning { font-size: 20px; font-weight: 600; margin-top: 8px; }
+.flash .example { color: var(--muted); max-width: 460px; }
+.flash .hint { color: var(--muted); font-size: 13px; margin-top: auto; }
+.rate { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.rate button { border-radius: 10px; padding: 12px 6px; border: 1px solid var(--line); background: var(--panel); }
+.rate button b { display: block; font-size: 16px; }
+.rate button span { font-size: 12px; color: var(--muted); }
+.rate .again:hover { border-color: var(--bad); } .rate .hard:hover { border-color: var(--warn); } .rate .good:hover { border-color: var(--good); }
+kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+
+/* 精听 */
+.srow { display: grid; grid-template-columns: 28px 30px 1fr auto; gap: 4px 12px; padding: 12px 16px; align-items: start; scroll-margin: 120px; }
+.srow + .srow { border-top: 1px solid var(--line); }
+.srow.playing { background: var(--accent-soft); }
+.srow .no { color: var(--muted); font-size: 12px; padding-top: 5px; text-align: right; }
+.srow .body { min-width: 0; }
+.srow .spk { font-size: 12px; font-weight: 600; border-radius: 6px; padding: 0 6px; margin-right: 6px; }
+.spk.k0 { background: var(--s1-soft); color: var(--s1); } .spk.k1 { background: var(--s2-soft); color: var(--s2); }
+.srow .en { font-size: 16px; }
+.srow .en.blur { filter: blur(6px); cursor: pointer; user-select: none; }
+.srow .zh { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.srow .note { display: inline-block; margin-top: 4px; font-size: 12px; background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 0 6px; }
+.srow .acts { display: flex; gap: 6px; }
+.srow .acts .btn { padding: 1px 8px; font-size: 12px; }
+.srow .acts .btn.hard.on { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.srow .acts .btn.done.on { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.dict { display: flex; gap: 6px; margin-top: 6px; }
+.dict input { flex: 1; min-width: 0; }
+.diff { margin-top: 6px; font-size: 15px; }
+.diff .hit { color: var(--good); } .diff .miss { color: var(--bad); text-decoration: underline wavy; text-underline-offset: 4px; }
+.diff .score { font-size: 12px; color: var(--muted); margin-left: 6px; }
+.mat { display: flex; gap: 16px; align-items: center; }
+.mat .t { font-weight: 650; font-size: 16px; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; width: 140px; display: flex; }
+.bar .g { background: var(--good); } .bar .b { background: var(--bad); }
+
+/* 语法 */
+.gcard { padding: 0; overflow: hidden; }
+.gcard + .gcard { margin-top: 10px; }
+.ghead { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; }
+.ghead .t { font-weight: 650; }
+.ghead .p { color: var(--muted); font-size: 13px; }
+.ghead .chev { margin-left: auto; color: var(--muted); transition: transform .15s; }
+.gcard.open .chev { transform: rotate(90deg); }
+.gbody { display: none; padding: 0 18px 18px; border-top: 1px solid var(--line); }
+.gcard.open .gbody { display: block; }
+.formula { margin: 14px 0 10px; padding: 10px 14px; background: var(--accent-soft); color: var(--accent); border-radius: 8px; font-weight: 600; }
+.exrow { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+.exrow .play { width: 26px; height: 26px; font-size: 10px; margin-top: 1px; }
+.exrow .zh { color: var(--muted); font-size: 13.5px; }
+.exrow .src { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; margin-left: 4px; }
+.tipbox { margin: 12px 0; padding: 10px 14px; border-left: 3px solid var(--warn); background: var(--warn-soft); border-radius: 0 8px 8px 0; font-size: 14px; }
+.prac { padding: 8px 0; border-top: 1px dashed var(--line); }
+.prac .a { display: none; color: var(--good); margin-top: 4px; }
+.prac.show .a { display: block; }
+.done-tag { color: var(--good); font-size: 13px; font-weight: 600; }
+
+/* 技巧 */
+.tip-card h3 { margin: 0 0 6px; font-size: 16px; }
+.tip-card ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+.alert { background: var(--bad-soft); color: var(--bad); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; }
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  nav.side { position: sticky; height: auto; display: flex; overflow-x: auto; padding: 8px; gap: 4px; z-index: 10; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand, .brand-sub { display: none; }
+  nav.side a { white-space: nowrap; margin: 0; }
+  main { padding: 18px 14px 60px; }
+  .wrow { grid-template-columns: 30px 1fr auto; }
+  .wrow .m { grid-column: 2 / 4; }
+  .wrow .ex { grid-column: 1 / 4; }
+  .srow { grid-template-columns: 30px 1fr; }
+  .srow .no { display: none; }
+  .srow .acts { grid-column: 2; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="nav"></nav>
+  <main id="main"><div class="empty">加载中…</div></main>
+</div>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NEW_PER_SESSION = 15;
+const MODULES = { General: "培训类", Academic: "学术类" };
+const STATUS_TEXT = { new: "新词", learning: "学习中", mastered: "已掌握" };
+
+let LIB = null;
+const SET_KEY = "ielts-study:settings";
+const SET = Object.assign({
+  rate: 0.85, repeat: 1, gap: "short", showEn: true, showZh: true, showNote: false,
+  dictation: false, onlyHard: false, hideMeaning: false, wordFilter: "all", listenMode: false,
+  grammarFilter: "all",
+}, JSON.parse(localStorage.getItem(SET_KEY) || "{}"));
+const saveSet = () => localStorage.setItem(SET_KEY, JSON.stringify(SET));
+
+// ------------------------------------------------------------ 数据
+async function api(path, body) {
+  const opt = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opt);
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* 非 JSON 响应 */ }
+  if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("请求失败：" + r.status));
+  return j;
+}
+const pad = n => String(n).padStart(2, "0");
+function nowStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function wordState(key) { return LIB.word_states[key] || { box: 0, status: "new", reviews: 0, lapses: 0, due_at: null }; }
+function isDue(st) { return st.status !== "new" && st.due_at && st.due_at <= nowStr(); }
+function allWords() {
+  const map = new Map();
+  for (const m of LIB.materials) for (const w of m.words || []) {
+    if (map.has(w.key)) continue;
+    const s = (m.sentences || []).find(x => x.no === w.sentence);
+    map.set(w.key, Object.assign({}, w, { mid: m.id, mtitle: m.title, sent: s || null }));
+  }
+  return [...map.values()];
+}
+function mark(m, kind, key) { return (m.marks || {})[kind + ":" + key] || null; }
+async function setMark(m, kind, key, status) {
+  await api("/api/mark", { material_id: m.id, kind, key: String(key), status });
+  m.marks = m.marks || {};
+  if (status) m.marks[kind + ":" + key] = status; else delete m.marks[kind + ":" + key];
+}
+function allGrammar() {
+  const out = [];
+  for (const m of LIB.materials) for (const g of m.grammar || []) out.push({ g, m });
+  return out;
+}
+function material(id) { return LIB.materials.find(m => m.id === id); }
+
+// ------------------------------------------------------------ 音频
+const player = { audio: null, token: 0 };
+function stopAudio() {
+  player.token++;
+  if (player.audio) { player.audio.pause(); player.audio = null; }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  $$(".srow.playing").forEach(el => el.classList.remove("playing"));
+  const b = $("#playAll"); if (b) b.textContent = "▶ 从头播放";
+}
+// 播放一次，返回实际用时（毫秒）。有本地合成音频就放音频，没有就用浏览器朗读。
+function playOnce(mid, file, text, rate = 1) {
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    const done = () => resolve(performance.now() - t0);
+    if (file) {
+      const a = new Audio(`/audio/${encodeURIComponent(mid)}/${encodeURIComponent(file)}`);
+      a.preservesPitch = true;
+      a.playbackRate = rate;
+      player.audio = a;
+      a.onended = done; a.onerror = done;
+      a.play().catch(done);
+    } else if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-GB"; u.rate = rate;
+      u.onend = done; u.onerror = done;
+      speechSynthesis.speak(u);
+    } else done();
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function play(mid, file, text, rate = 1) { stopAudio(); await playOnce(mid, file, text, rate); }
+
+// ------------------------------------------------------------ 路由
+const ROUTES = [
+  ["", "首页", "⌂"], ["review", "复习单词", "↻"], ["words", "单词本", "Aa"],
+  ["listen", "精听", "♪"], ["grammar", "语法", "§"], ["tips", "听力技巧", "!"],
+];
+function route() { return location.hash.replace(/^#\/?/, ""); }
+function renderNav() {
+  const r = route().split("/")[0];
+  const due = allWords().filter(w => isDue(wordState(w.key))).length;
+  const mod = LIB.profile && LIB.profile.module ? MODULES[LIB.profile.module] || LIB.profile.module : "";
+  $("#nav").innerHTML = `<div class="brand">我的雅思学习站</div><div class="brand-sub">${esc(mod ? "雅思" + mod : "雅思")} · 本地私人版</div>` +
+    ROUTES.map(([k, name, ico]) => `<a href="#/${k}" class="${r === k ? "on" : ""}"><span>${ico}</span>${name}${k === "review" && due ? `<span class="count">${due}</span>` : ""}</a>`).join("") +
+    `<a href="http://127.0.0.1:8765/" target="_blank" rel="noopener"><span>✎</span>模考</a>`;
+}
+async function render() {
+  stopAudio();
+  renderNav();
+  const [r, arg] = route().split("/");
+  const main = $("#main");
+  const pages = { "": pageHome, words: pageWords, review: pageReview, listen: pageListen, grammar: pageGrammar, tips: pageTips };
+  (pages[r] || pageHome)(main, arg && decodeURIComponent(arg));
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", render);
+
+// ------------------------------------------------------------ 首页
+function pageHome(el) {
+  const words = allWords();
+  const st = words.map(w => wordState(w.key));
+  const due = st.filter(isDue).length;
+  const fresh = st.filter(s => s.status === "new").length;
+  const mastered = st.filter(s => s.status === "mastered").length;
+  const learning = st.filter(s => s.status === "learning").length;
+  const gr = allGrammar();
+  const gDone = gr.filter(({ g, m }) => mark(m, "grammar", g.id) === "done").length;
+  const p = LIB.profile || {};
+  let countdown = "";
+  if (p.exam_date) {
+    const days = Math.ceil((new Date(p.exam_date) - new Date()) / 864e5);
+    if (!isNaN(days)) countdown = days >= 0 ? `距离考试还有 ${days} 天` : "";
+  }
+  const listenM = LIB.materials.filter(m => (m.sentences || []).length);
+  const nextG = gr.find(({ g, m }) => mark(m, "grammar", g.id) !== "done");
+  const nextL = listenM.find(m => (m.sentences || []).some(s => mark(m, "sentence", s.no) !== "done")) || listenM[0];
+  const todos = [];
+  if (due || fresh) todos.push(["↻", "复习单词", `${due} 个到期${fresh ? `，${Math.min(fresh, NEW_PER_SESSION)} 个新词` : ""}`, "#/review", "开始"]);
+  if (nextL) {
+    const hard = (nextL.sentences || []).filter(s => mark(nextL, "sentence", s.no) === "hard").length;
+    todos.push(["♪", `精听：${nextL.title}`, `${nextL.sentences.length} 句${hard ? `，${hard} 句标了难句` : ""}。先盲听，再看原文，最后跟读`, `#/listen/${nextL.id}`, "去精听"]);
+  }
+  if (nextG) todos.push(["§", `语法：${nextG.g.title}`, nextG.g.pattern || "", `#/grammar/${nextG.g.id}`, "去学"]);
+  el.innerHTML = `
+    ${LIB.broken.length ? `<div class="alert">有 ${LIB.broken.length} 份材料格式有问题，没有显示：${LIB.broken.map(b => esc(b.id) + "（" + esc(b.errors[0]) + "）").join("；")}。回到 Claude 让它修一下。</div>` : ""}
+    <h1>今天学什么</h1>
+    <p class="sub">${esc([p.module ? "雅思" + (MODULES[p.module] || p.module) : "", p.target_band ? "目标 " + p.target_band + " 分" : "", countdown].filter(Boolean).join(" · ") || "跟着下面的顺序来，每天 30–40 分钟。")}</p>
+    ${todos.length ? `<div class="card" style="padding:0">${todos.map(([i, t, d, h, b]) => `
+      <div class="todo"><div class="ico">${i}</div><div><div class="t">${esc(t)}</div><div class="d">${esc(d)}</div></div>
+      <a class="btn primary go" href="${h}">${b}</a></div>`).join("")}</div>`
+      : `<div class="card empty">还没有学习材料。回到 Claude 说「把这套听力做成学习材料」。</div>`}
+    <h2>学习进度</h2>
+    <div class="grid tiles">
+      <div class="card tile"><div class="n">${words.length}</div><div class="l">单词总数</div></div>
+      <div class="card tile"><div class="n" style="color:var(--good)">${mastered}</div><div class="l">已掌握</div></div>
+      <div class="card tile"><div class="n" style="color:var(--warn)">${learning}</div><div class="l">学习中</div></div>
+      <div class="card tile"><div class="n" style="color:var(--bad)">${due}</div><div class="l">现在该复习</div></div>
+      <div class="card tile"><div class="n">${gDone}<span class="muted" style="font-size:15px"> / ${gr.length}</span></div><div class="l">语法点已学会</div></div>
+    </div>
+    <h2>学习材料</h2>
+    <div class="grid">${LIB.materials.map(materialCard).join("") || `<div class="card muted">暂无</div>`}</div>
+    ${LIB.exams.length ? `<h2>最近模考</h2><div class="card" style="padding:0">${LIB.exams.map(e => `
+      <div class="todo"><div><div class="t">${esc(e.title || e.exam_id)}</div>
+      <div class="d">${esc(e.exam_id)} · ${{ started: "进行中", submitted: "已交卷，待讲评", reviewed: "已讲评" }[e.status] || esc(e.status)}${e.listening_band != null ? " · 听力 " + e.listening_band : ""}${e.reading_band != null ? " · 阅读 " + e.reading_band : ""}</div></div>
+      <a class="btn go" href="http://127.0.0.1:8765/exam/${encodeURIComponent(e.exam_id)}" target="_blank" rel="noopener">打开</a></div>`).join("")}</div>` : ""}
+  `;
+}
+function materialCard(m) {
+  const n = (m.sentences || []).length;
+  const done = (m.sentences || []).filter(s => mark(m, "sentence", s.no) === "done").length;
+  const hard = (m.sentences || []).filter(s => mark(m, "sentence", s.no) === "hard").length;
+  return `<a class="card mat" href="#/listen/${m.id}" style="color:inherit">
+    <div style="flex:1"><div class="t">${esc(m.title)}</div>
+    <div class="muted" style="font-size:13px">${esc(m.source || "")} · ${n} 句 · ${(m.words || []).length} 词 · ${(m.grammar || []).length} 个语法点</div>
+    ${m.intro ? `<div style="font-size:13.5px;margin-top:4px">${esc(m.intro)}</div>` : ""}</div>
+    <div style="text-align:right"><div class="bar"><div class="g" style="width:${n ? done / n * 100 : 0}%"></div><div class="b" style="width:${n ? hard / n * 100 : 0}%"></div></div>
+    <div class="muted" style="font-size:12px;margin-top:4px">听懂 ${done} · 难句 ${hard}</div></div></a>`;
+}
+
+// ------------------------------------------------------------ 单词本
+// 剑桥英汉词典：真人录的英音 / 美音。用搜索直达，词组查不到时会给出最接近的词条。
+function cambridgeUrl(word) {
+  const q = String(word).split("/")[0].trim();
+  return "https://dictionary.cambridge.org/search/direct/?datasetsearch=english-chinese-simplified&q=" + encodeURIComponent(q);
+}
+function dictLink(word, label = "剑桥真人发音 ↗") {
+  return `<a class="dict-link" href="${esc(cambridgeUrl(word))}" target="_blank" rel="noopener noreferrer" title="在剑桥词典听真人英音和美音">${label}</a>`;
+}
+function highlight(text, word) {
+  const first = String(word).split("/")[0].trim();
+  const safe = esc(text);
+  if (!first) return safe;
+  const re = new RegExp("(" + first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+") + "[a-z]*)", "i");
+  return safe.replace(re, "<mark>$1</mark>");
+}
+function pageWords(el) {
+  const words = allWords();
+  const filters = [["all", "全部"], ["due", "该复习"], ["new", "新词"], ["learning", "学习中"], ["mastered", "已掌握"]];
+  el.innerHTML = `
+    <h1>单词本</h1>
+    <p class="sub">从你的学习材料里挑出来的词。点 ▶ 听合成发音，点「剑桥 ↗」听词典里的真人英音和美音，点例句前的 ▶ 听录音原句。</p>
+    <div class="toolbar sticky">
+      <div class="seg" id="wf">${filters.map(([k, n]) => `<button data-f="${k}" class="${SET.wordFilter === k ? "on" : ""}">${n}</button>`).join("")}</div>
+      <input type="search" id="wq" placeholder="搜单词或中文">
+      <button class="btn ${SET.hideMeaning ? "on" : ""}" id="hm">${SET.hideMeaning ? "已遮住中文" : "遮住中文自测"}</button>
+      <a class="btn primary" href="#/review" style="margin-left:auto">开始复习</a>
+    </div>
+    <div id="wlist"></div>
+    ${LIB.synonyms.length ? `<h2>阅读里攒的同义替换</h2><div class="card" style="padding:0">${LIB.synonyms.map(s => `
+      <div class="wrow" style="grid-template-columns:1fr 30px 1fr auto"><div>${esc(s.question_word)}</div><div class="muted">⇄</div><div>${esc(s.passage_word)}</div><div class="muted" style="font-size:12px">${esc(s.question_no || "")}</div></div>`).join("")}</div>` : ""}
+  `;
+  const draw = () => {
+    const q = ($("#wq").value || "").trim().toLowerCase();
+    const list = words.filter(w => {
+      const st = wordState(w.key);
+      if (SET.wordFilter === "due" && !isDue(st)) return false;
+      if (["new", "learning", "mastered"].includes(SET.wordFilter) && st.status !== SET.wordFilter) return false;
+      return !q || w.word.toLowerCase().includes(q) || String(w.meaning).includes(q);
+    });
+    const groups = new Map();
+    for (const w of list) {
+      const g = `${w.mtitle} · ${w.group || "其他"}`;
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(w);
+    }
+    $("#wlist").innerHTML = list.length ? [...groups].map(([g, ws]) => `
+      <div class="wgroup"><h3>${esc(g)}（${ws.length}）</h3><div class="card" style="padding:0">${ws.map(w => {
+        const st = wordState(w.key);
+        const due = isDue(st);
+        return `<div class="wrow">
+          <button class="play" data-w="${esc(w.key)}" title="听发音">▶</button>
+          <div><div class="w">${esc(w.word)}</div><div class="ipa">${esc(w.ipa || "")}</div>${dictLink(w.dict || w.word, "剑桥 ↗")}</div>
+          <div class="m ${SET.hideMeaning ? "hidden" : ""}">${esc(w.meaning)}</div>
+          <div><span class="pill ${due ? "due" : st.status}">${due ? "该复习" : STATUS_TEXT[st.status]}</span></div>
+          ${w.example ? `<div class="ex">${w.sent ? `<button class="play" data-s="${esc(w.key)}" title="听原句">▶</button>` : ""}<span>${highlight(w.example, w.word)}</span></div>` : ""}
+        </div>`;
+      }).join("")}</div></div>`).join("") : `<div class="card empty">没有符合条件的单词</div>`;
+  };
+  draw();
+  $("#wq").addEventListener("input", draw);
+  $("#wf").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    SET.wordFilter = b.dataset.f; saveSet();
+    $$("#wf button").forEach(x => x.classList.toggle("on", x === b));
+    draw();
+  });
+  $("#hm").addEventListener("click", () => { SET.hideMeaning = !SET.hideMeaning; saveSet(); pageWords(el); });
+  $("#wlist").addEventListener("click", e => {
+    const byKey = k => words.find(w => w.key === k);
+    const b = e.target.closest("button");
+    if (b && b.dataset.w) { const w = byKey(b.dataset.w); play(w.mid, w.audio, w.word); }
+    else if (b && b.dataset.s) { const w = byKey(b.dataset.s); play(w.mid, w.sent.audio, w.sent.text, 1); }
+    else if (e.target.classList.contains("m")) e.target.classList.toggle("hidden");
+  });
+}
+
+// ------------------------------------------------------------ 复习
+let REVIEW = null;
+function buildQueue() {
+  const words = allWords();
+  const due = words.filter(w => isDue(wordState(w.key))).sort((a, b) => wordState(a.key).due_at.localeCompare(wordState(b.key).due_at));
+  const fresh = words.filter(w => wordState(w.key).status === "new").slice(0, NEW_PER_SESSION);
+  return { queue: [...due, ...fresh], idx: 0, revealed: false, total: due.length + fresh.length, stats: { again: 0, hard: 0, good: 0 } };
+}
+function pageReview(el) {
+  if (!REVIEW || REVIEW.idx >= REVIEW.queue.length) REVIEW = buildQueue();
+  const R = REVIEW;
+  if (!R.queue.length) {
+    el.innerHTML = `<div class="review"><h1>复习单词</h1><div class="card empty">现在没有要复习的单词 🎉<br><br>
+      下一批到期时，左边「复习单词」旁会出现数字。<br><a class="btn" href="#/words" style="margin-top:14px;display:inline-block">看单词本</a></div></div>`;
+    return;
+  }
+  if (R.idx >= R.queue.length) return;
+  const w = R.queue[R.idx];
+  const st = wordState(w.key);
+  const doneCount = R.stats.good + R.stats.hard;
+  const listen = SET.listenMode;
+  el.innerHTML = `<div class="review">
+    <div class="toolbar"><h1 style="margin:0">复习单词</h1>
+      <div class="seg" id="mode" style="margin-left:auto"><button data-m="0" class="${listen ? "" : "on"}">看词想意思</button><button data-m="1" class="${listen ? "on" : ""}">听音想意思</button></div></div>
+    <div class="muted" style="font-size:13px">第 ${R.idx + 1} 张 · 剩 ${R.queue.length - R.idx} 张 · ${st.status === "new" ? "新词" : "复习"}</div>
+    <div class="progress"><div style="width:${R.total ? doneCount / R.total * 100 : 0}%"></div></div>
+    <div class="card flash">
+      ${listen && !R.revealed ? `<div class="word" style="color:var(--muted)">？</div>` : `<div class="word">${esc(w.word)}</div><div class="ipa">${esc(w.ipa || "")}</div>`}
+      <button class="play" id="pw" title="听发音（R）">▶</button>
+      ${R.revealed ? `
+        <div class="meaning">${esc(w.meaning)}</div>
+        ${w.example ? `<div class="example">${w.sent ? `<button class="play" id="ps" style="width:24px;height:24px;font-size:9px;vertical-align:middle">▶</button> ` : ""}${highlight(w.example, w.word)}</div>` : ""}
+        ${w.sent && w.sent.zh ? `<div class="example" style="font-size:13px">${esc(w.sent.zh)}</div>` : ""}
+        ${dictLink(w.dict || w.word)}
+        <div class="hint">来自：${esc(w.mtitle)}</div>`
+      : `<div class="hint">先想一想它是什么意思，再看答案</div>`}
+    </div>
+    ${R.revealed ? `<div class="rate">
+        <button class="again" data-r="again"><b>忘了</b><span>马上再来一遍 <kbd>1</kbd></span></button>
+        <button class="hard" data-r="hard"><b>模糊</b><span>明天再复习 <kbd>2</kbd></span></button>
+        <button class="good" data-r="good"><b>认识</b><span>隔几天再复习 <kbd>3</kbd></span></button></div>`
+      : `<button class="btn primary" id="reveal" style="width:100%;margin-top:14px;padding:12px">显示答案 <kbd style="color:#fff;border-color:rgba(255,255,255,.5)">空格</kbd></button>`}
+  </div>`;
+  const speak = () => play(w.mid, w.audio, w.word);
+  $("#pw").onclick = speak;
+  if (!R.revealed) speak();
+  const ps = $("#ps"); if (ps) ps.onclick = () => play(w.mid, w.sent.audio, w.sent.text, 1);
+  const rv = $("#reveal"); if (rv) rv.onclick = () => { R.revealed = true; pageReview(el); };
+  $("#mode").onclick = e => { const b = e.target.closest("button"); if (!b) return; SET.listenMode = b.dataset.m === "1"; saveSet(); pageReview(el); };
+  $$(".rate button").forEach(b => b.onclick = () => rate(b.dataset.r, el));
+}
+let rating = false;
+async function rate(result, el) {
+  const R = REVIEW;
+  if (rating || !R || !R.revealed) return;
+  rating = true;
+  const w = R.queue[R.idx];
+  try {
+    const { state } = await api("/api/review", { word: w.key, result });
+    LIB.word_states[w.key] = state;
+    R.stats[result]++;
+    if (result === "again") R.queue.push(w);
+    R.idx++; R.revealed = false;
+    renderNav();
+    if (R.idx >= R.queue.length) {
+      el.innerHTML = `<div class="review"><h1>这一轮复习完了</h1><div class="card empty">
+        认识 ${R.stats.good} · 模糊 ${R.stats.hard} · 忘了 ${R.stats.again} 次<br><br>
+        「忘了」的词已经在这一轮里重新过了一遍，明天还会再出现。<br>
+        <a class="btn primary" href="#/listen" style="margin-top:14px;display:inline-block">去精听，在录音里认出它们</a></div></div>`;
+      REVIEW = null;
+    } else pageReview(el);
+  } catch (e) { alert("保存失败：" + e.message); }
+  rating = false;
+}
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, textarea")) return;
+  if (e.key === "Escape") stopAudio();
+  if (route().split("/")[0] !== "review" || !REVIEW) return;
+  const el = $("#main");
+  if (e.key === " " && !REVIEW.revealed) { e.preventDefault(); REVIEW.revealed = true; pageReview(el); }
+  else if (REVIEW.revealed && ["1", "2", "3"].includes(e.key)) rate({ 1: "again", 2: "hard", 3: "good" }[e.key], el);
+  else if (e.key === "r" || e.key === "R") { const b = $("#pw"); if (b) b.click(); }
+});
+
+// ------------------------------------------------------------ 精听
+function pageListen(el, id) {
+  const m = id && material(id);
+  if (!m) {
+    const list = LIB.materials.filter(x => (x.sentences || []).length);
+    el.innerHTML = `<h1>精听</h1><p class="sub">一句一句听懂。推荐顺序：盲听（遮住英文）→ 看原文找没听出的词 → 跟读 → 听写。</p>
+      <div class="grid">${list.map(materialCard).join("") || `<div class="card empty">还没有听力材料</div>`}</div>`;
+    return;
+  }
+  const speakers = [...new Set(m.sentences.map(s => s.speaker).filter(Boolean))];
+  const seg = (name, opts, cur) => `<div class="seg" data-set="${name}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}">${t}</button>`).join("")}</div>`;
+  el.innerHTML = `
+    <a href="#/listen" class="muted" style="font-size:13px">← 全部材料</a>
+    <h1>${esc(m.title)}</h1>
+    <p class="sub">${esc(m.intro || m.source || "")}</p>
+    <div class="sticky">
+      <div class="toolbar">
+        <button class="btn primary" id="playAll">▶ 从头播放</button>
+        <button class="btn" id="stop">■ 停止</button>
+        <span class="sep"></span>
+        <span class="ctl"><label>语速</label>${seg("rate", [[0.7, "0.7"], [0.8, "0.8"], [0.85, "0.85"], [1, "1.0"]], SET.rate)}</span>
+        <span class="ctl"><label>每句</label>${seg("repeat", [[1, "1 遍"], [2, "2 遍"], [3, "3 遍"]], SET.repeat)}</span>
+        <span class="ctl"><label>句间</label>${seg("gap", [["short", "短停"], ["shadow", "跟读停顿"]], SET.gap)}</span>
+      </div>
+      <div class="toolbar">
+        <button class="btn ${SET.showEn ? "" : "on"}" data-tg="showEn">${SET.showEn ? "遮住英文（盲听）" : "已遮住英文"}</button>
+        <button class="btn ${SET.showZh ? "" : "on"}" data-tg="showZh">${SET.showZh ? "隐藏中文" : "已隐藏中文"}</button>
+        <button class="btn ${SET.showNote ? "on" : ""}" data-tg="showNote">题目提示</button>
+        <button class="btn ${SET.dictation ? "on" : ""}" data-tg="dictation">听写模式</button>
+        <button class="btn ${SET.onlyHard ? "on" : ""}" data-tg="onlyHard">只看难句</button>
+      </div>
+    </div>
+    <div class="card" style="padding:0" id="slist"></div>
+    <div class="muted" style="font-size:13px;margin-top:10px">快捷键：<kbd>Esc</kbd> 停止。点模糊的英文可以单独揭开这一句。</div>`;
+  const rows = () => m.sentences.filter(s => !SET.onlyHard || mark(m, "sentence", s.no) === "hard");
+  const draw = () => {
+    const list = rows();
+    $("#slist").innerHTML = list.length ? list.map(s => {
+      const mk = mark(m, "sentence", s.no);
+      return `<div class="srow" id="s${s.no}" data-no="${s.no}">
+        <div class="no">${s.no}</div>
+        <button class="play" data-a="play" title="播放这句">▶</button>
+        <div class="body">
+          ${s.speaker ? `<span class="spk k${speakers.indexOf(s.speaker) % 2}">${esc(s.speaker)}</span>` : ""}
+          ${SET.dictation ? `<div class="dict"><input type="text" placeholder="听写这一句，回车检查" data-a="dict"><button class="btn small" data-a="check">检查</button></div><div class="diff"></div>`
+            : `<span class="en ${SET.showEn ? "" : "blur"}" data-a="reveal">${esc(s.text)}</span>`}
+          ${SET.showZh && !SET.dictation ? `<div class="zh">${esc(s.zh || "")}</div>` : ""}
+          ${SET.showNote && s.note ? `<div class="note">${esc(s.note)}</div>` : ""}
+        </div>
+        <div class="acts">
+          <button class="btn" data-a="loop" title="单句循环，按停止结束">🔁</button>
+          <button class="btn hard ${mk === "hard" ? "on" : ""}" data-a="hard">难</button>
+          <button class="btn done ${mk === "done" ? "on" : ""}" data-a="done">懂了</button>
+        </div></div>`;
+    }).join("") : `<div class="empty">还没有标记难句</div>`;
+  };
+  draw();
+  const playSentence = async (s, times, token) => {
+    const row = $("#s" + s.no);
+    $$(".srow.playing").forEach(x => x.classList.remove("playing"));
+    if (row) { row.classList.add("playing"); row.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    for (let i = 0; i < times; i++) {
+      const ms = await playOnce(m.id, s.audio, s.text, SET.rate);
+      if (player.token !== token) return false;
+      await sleep(SET.gap === "shadow" ? ms + 800 : (i < times - 1 ? 700 : 1200));
+      if (player.token !== token) return false;
+    }
+    return true;
+  };
+  $("#playAll").onclick = async () => {
+    stopAudio();
+    const token = player.token;
+    $("#playAll").textContent = "播放中…";
+    for (const s of rows()) { if (!(await playSentence(s, Number(SET.repeat), token))) return; }
+    stopAudio();
+  };
+  $("#stop").onclick = stopAudio;
+  $$(".seg[data-set]", el).forEach(sg => sg.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const k = sg.dataset.set;
+    SET[k] = k === "gap" ? b.dataset.v : Number(b.dataset.v); saveSet();
+    $$("button", sg).forEach(x => x.classList.toggle("on", x === b));
+    if (k === "rate" && player.audio) player.audio.playbackRate = SET.rate;
+  });
+  $$("[data-tg]", el).forEach(b => b.onclick = () => { SET[b.dataset.tg] = !SET[b.dataset.tg]; saveSet(); stopAudio(); pageListen(el, id); });
+  $("#slist").addEventListener("click", async e => {
+    const t = e.target.closest("[data-a]"); if (!t) return;
+    const row = t.closest(".srow"); const s = m.sentences.find(x => x.no === Number(row.dataset.no));
+    const a = t.dataset.a;
+    if (a === "play") { stopAudio(); await playSentence(s, 1, player.token); $$(".srow.playing").forEach(x => x.classList.remove("playing")); }
+    else if (a === "loop") { stopAudio(); const tk = player.token; while (await playSentence(s, 1, tk)) { /* 一直循环，直到按停止 */ } }
+    else if (a === "reveal") t.classList.toggle("blur");
+    else if (a === "hard" || a === "done") {
+      const next = mark(m, "sentence", s.no) === a ? null : a;
+      try { await setMark(m, "sentence", s.no, next); } catch (err) { return alert("保存失败：" + err.message); }
+      $$(".acts .hard, .acts .done", row).forEach(x => x.classList.toggle("on", x.dataset.a === next));
+      if (SET.onlyHard && next !== "hard") draw();
+    } else if (a === "check") checkDict(row, s);
+  });
+  $("#slist").addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.dataset.a === "dict") checkDict(e.target.closest(".srow"), m.sentences.find(x => x.no === Number(e.target.closest(".srow").dataset.no)));
+  });
+}
+const tokens = s => (String(s).toLowerCase().replace(/[’‘]/g, "'").match(/[a-z0-9']+/g) || []);
+function checkDict(row, s) {
+  const a = tokens($("input", row).value), b = tokens(s.text);
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+    dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const hit = new Set();
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) { hit.add(j); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+  }
+  // 按原文的单词顺序着色，标点保留原样
+  let k = 0;
+  const html = esc(s.text).replace(/[A-Za-z0-9’'‘]+/g, w => `<span class="${hit.has(k++) ? "hit" : "miss"}">${w}</span>`);
+  $(".diff", row).innerHTML = `${html}<span class="score">${hit.size}/${b.length} 词</span>`;
+}
+
+// ------------------------------------------------------------ 语法
+function pageGrammar(el, openId) {
+  const items = allGrammar();
+  const f = SET.grammarFilter;
+  const list = items.filter(({ g, m }) => f === "all" || (f === "done") === (mark(m, "grammar", g.id) === "done"));
+  el.innerHTML = `
+    <h1>语法</h1><p class="sub">从你的录音里挑出来的语法点，例句都能点 ▶ 听。学会了点「我学会了」。</p>
+    <div class="toolbar"><div class="seg" id="gf">${[["all", "全部"], ["todo", "没学"], ["done", "学会了"]].map(([k, n]) => `<button data-f="${k}" class="${f === k ? "on" : ""}">${n}</button>`).join("")}</div>
+    <span class="muted" style="font-size:13px">已学会 ${items.filter(({ g, m }) => mark(m, "grammar", g.id) === "done").length} / ${items.length}</span></div>
+    <div id="glist">${list.map(({ g, m }) => {
+      const done = mark(m, "grammar", g.id) === "done";
+      return `<div class="card gcard ${openId === g.id ? "open" : ""}" id="g-${esc(g.id)}" data-g="${esc(g.id)}" data-m="${esc(m.id)}">
+        <div class="ghead"><div><div class="t">${esc(g.title)} ${done ? `<span class="done-tag">✓ 学会了</span>` : ""}</div>${g.pattern ? `<div class="p">${esc(g.pattern)}</div>` : ""}</div><span class="chev">›</span></div>
+        <div class="gbody">
+          ${g.pattern ? `<div class="formula">${esc(g.pattern)}</div>` : ""}
+          <p>${esc(g.explain)}</p>
+          ${(g.examples || []).map((ex, i) => {
+            const s = ex.sentence ? (m.sentences || []).find(x => x.no === ex.sentence) : null;
+            return `<div class="exrow"><button class="play" data-ex="${i}">▶</button><div><div>${esc(ex.en)}${s ? `<span class="src">录音第 ${s.no} 句</span>` : ""}</div><div class="zh">${esc(ex.zh || "")}</div></div></div>`;
+          }).join("")}
+          ${g.tip ? `<div class="tipbox"><b>听力里：</b>${esc(g.tip)}</div>` : ""}
+          ${(g.practice || []).length ? `<div style="margin-top:12px;font-weight:600">练一练</div>${g.practice.map(p => `
+            <div class="prac"><div>${esc(p.q)} <button class="btn small" data-pa>看答案</button></div><div class="a">${esc(p.a)}</div></div>`).join("")}` : ""}
+          <div style="margin-top:14px"><button class="btn ${done ? "on" : "primary"}" data-done>${done ? "✓ 学会了（点击取消）" : "我学会了"}</button></div>
+        </div></div>`;
+    }).join("") || `<div class="card empty">没有符合条件的语法点</div>`}</div>`;
+  $("#gf").onclick = e => { const b = e.target.closest("button"); if (!b) return; SET.grammarFilter = b.dataset.f; saveSet(); pageGrammar(el); };
+  if (openId) { const c = $("#g-" + CSS.escape(openId)); if (c) setTimeout(() => c.scrollIntoView({ block: "start" }), 0); }
+  $("#glist").addEventListener("click", async e => {
+    const card = e.target.closest(".gcard"); if (!card) return;
+    const m = material(card.dataset.m); const g = (m.grammar || []).find(x => x.id === card.dataset.g);
+    if (e.target.closest(".ghead")) { card.classList.toggle("open"); return; }
+    const pb = e.target.closest("[data-ex]");
+    if (pb) {
+      const ex = g.examples[Number(pb.dataset.ex)];
+      const s = ex.sentence ? m.sentences.find(x => x.no === ex.sentence) : null;
+      return s ? play(m.id, s.audio, s.text, 1) : play(m.id, ex.audio, ex.en, 1);
+    }
+    if (e.target.matches("[data-pa]")) { e.target.closest(".prac").classList.toggle("show"); return; }
+    if (e.target.matches("[data-done]")) {
+      const next = mark(m, "grammar", g.id) === "done" ? null : "done";
+      try { await setMark(m, "grammar", g.id, next); } catch (err) { return alert("保存失败：" + err.message); }
+      pageGrammar(el, g.id);
+    }
+  });
+}
+
+// ------------------------------------------------------------ 技巧
+function pageTips(el) {
+  const ms = LIB.materials.filter(m => (m.tips || []).length);
+  el.innerHTML = `<h1>听力技巧</h1><p class="sub">这些套路都是从你做过的题里总结的，括号里是对应的题号。</p>
+    ${ms.map(m => `<h2>${esc(m.title)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${m.tips.map(t => `
+      <div class="card tip-card"><h3>${esc(t.title)}</h3><div>${esc(t.body)}</div>
+      ${(t.examples || []).length ? `<ul>${t.examples.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>`).join("")}</div>`).join("")
+    || `<div class="card empty">还没有技巧总结</div>`}`;
+}
+
+// ------------------------------------------------------------ 启动
+(async () => {
+  try { LIB = await api("/api/library"); render(); }
+  catch (e) { $("#main").innerHTML = `<div class="alert">加载失败：${esc(e.message)}。确认学习站服务还在运行。</div>`; }
+})();
+</script>
+</body>
+</html>

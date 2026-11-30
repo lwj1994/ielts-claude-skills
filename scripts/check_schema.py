@@ -8,7 +8,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 blocks = {}
 # 用到学习记录数据库的 Skill（ielts-uninstall 不建表，不在此列）
-DB_SKILLS = ["ielts", "ielts-writing", "ielts-reading", "ielts-speaking", "ielts-exam"]
+DB_SKILLS = ["ielts", "ielts-writing", "ielts-reading", "ielts-speaking", "ielts-exam", "ielts-study"]
 for skill in (root / name / "SKILL.md" for name in DB_SKILLS):
     text = skill.read_text(encoding="utf-8")
     m = re.search(r"^-- schema:begin\n.*?^-- schema:end$", text, re.S | re.M)
