@@ -301,7 +301,8 @@ function startTimer() {
     if (S.mode === "practice") { clock.textContent = `Practice · ${mmss(used)}`; return; }
     const left = sectionSeconds(sec) - used;
     clock.textContent = left >= 60 ? `${Math.ceil(left / 60)} minutes left` : `${Math.max(0, Math.ceil(left))} seconds left`;
-    clock.classList.toggle("low", left < 300);
+    // 最后 5 分钟变红；整段不到 25 分钟的短测按最后 20% 算
+    clock.classList.toggle("low", left < Math.min(300, sectionSeconds(sec) * 0.2));
     if (left <= 0) finishSection(true);
   };
   tick();
