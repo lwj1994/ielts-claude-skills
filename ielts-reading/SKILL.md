@@ -27,14 +27,19 @@ metadata:
 
 ## 学习记录（SQLite）
 
-四个雅思 Skill 共用一个本地数据库 `~/.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。数据只在用户电脑上，不上传。
+五个雅思 Skill 共用当前工作区里的 `.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。
+
+- 所有路径都相对**当前工作区根目录**（启动 Claude Code 的目录）。执行命令前不要 `cd` 到别处。
+- 数据库、模考试卷、听力音频、语音模型全部放在 `.ielts/` 里，不写到工作区以外。`.ielts/.gitignore` 内容是 `*`，整个目录不会被 git 提交。
+- 数据只在用户电脑上，不上传。要全部清掉，用 `/ielts-uninstall`。
 
 ### 进入本 Skill 时：建表 + 读取（一条命令）
 
 ```bash
-mkdir -p ~/.ielts && sqlite3 -header ~/.ielts/ielts.db <<'IELTS_SQL'
--- 四个 ielts* Skill 共用这份建表语句，修改时四个 SKILL.md 一起改
-PRAGMA user_version = 1;
+mkdir -p .ielts && echo '*' > .ielts/.gitignore && sqlite3 -header .ielts/ielts.db <<'IELTS_SQL'
+-- schema:begin
+-- 五个 ielts* Skill 共用这份建表语句（schema:begin 到 schema:end）。修改时五个 SKILL.md 一起改，改完运行 python3 scripts/check_schema.py
+PRAGMA user_version = 2;
 CREATE TABLE IF NOT EXISTS profile (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   module TEXT,
@@ -89,6 +94,37 @@ CREATE TABLE IF NOT EXISTS speaking_stories (
   topics TEXT,
   part2_answer TEXT
 );
+CREATE TABLE IF NOT EXISTS listening_records (
+  id INTEGER PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  source TEXT,
+  correct INTEGER, total INTEGER,
+  main_cause TEXT
+);
+CREATE TABLE IF NOT EXISTS listening_mistakes (
+  id INTEGER PRIMARY KEY,
+  record_id INTEGER NOT NULL REFERENCES listening_records(id) ON DELETE CASCADE,
+  question_no TEXT,
+  question_type TEXT NOT NULL,
+  cause TEXT NOT NULL,
+  note TEXT
+);
+CREATE TABLE IF NOT EXISTS exam_attempts (
+  id INTEGER PRIMARY KEY,
+  exam_id TEXT NOT NULL UNIQUE,
+  title TEXT,
+  sections TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'started' CHECK (status IN ('started','submitted','reviewed')),
+  started_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  submitted_at TEXT,
+  answers_json TEXT,
+  result_json TEXT,
+  listening_record_id INTEGER REFERENCES listening_records(id) ON DELETE SET NULL,
+  reading_record_id INTEGER REFERENCES reading_records(id) ON DELETE SET NULL,
+  listening_band REAL,
+  reading_band REAL
+);
+-- schema:end
 SELECT target_band, reading FROM profile;
 SELECT created_at, source, correct, total, main_cause
 FROM reading_records ORDER BY id DESC LIMIT 3;
@@ -105,7 +141,7 @@ IELTS_SQL
 
 ### 写入约定
 
-- 写入同样用 `sqlite3 ~/.ielts/ielts.db <<'IELTS_SQL' ... IELTS_SQL`。分隔符带单引号，shell 不会展开用户文本里的 `$` 和反引号。
+- 写入同样用 `sqlite3 .ielts/ielts.db <<'IELTS_SQL' ... IELTS_SQL`。分隔符带单引号，shell 不会展开用户文本里的 `$` 和反引号。
 - SQL 字符串里的单引号写成两个：`It's` → `'It''s'`。
 - 用户没提供的字段写 `NULL`，不要编造。
 - 一次练习只写一次，放在一条命令里。写完用一句话告诉用户存了什么，不贴 SQL。
@@ -118,7 +154,7 @@ IELTS_SQL
 - **写**：**错题分析**完成后（精读训练提交答案后也算），写一条 `reading_records`，每道错题一条 `reading_mistakes`，词表里每组同义替换一条 `synonyms`。
 
 ```bash
-sqlite3 ~/.ielts/ielts.db <<'IELTS_SQL'
+sqlite3 .ielts/ielts.db <<'IELTS_SQL'
 INSERT INTO reading_records (source, correct, total, main_cause)
 VALUES ('剑18 Test 2 Passage 1', 10, 13, '逻辑判断错误');
 INSERT INTO reading_mistakes (record_id, question_no, question_type, cause, note)
@@ -303,7 +339,7 @@ IELTS_SQL
 1. 抽 10 组，复习次数少的优先：
 
    ```bash
-   sqlite3 -header ~/.ielts/ielts.db "SELECT id, question_word, passage_word FROM synonyms ORDER BY review_count ASC, RANDOM() LIMIT 10;"
+   sqlite3 -header .ielts/ielts.db "SELECT id, question_word, passage_word FROM synonyms ORDER BY review_count ASC, RANDOM() LIMIT 10;"
    ```
 
 2. 没有输出 → 告诉用户还没有积累词表，先做一次错题分析。
@@ -311,7 +347,7 @@ IELTS_SQL
 4. 10 组做完，给这些组的复习次数加 1：
 
    ```bash
-   sqlite3 ~/.ielts/ielts.db "UPDATE synonyms SET review_count = review_count + 1 WHERE id IN (3, 8, 12);"
+   sqlite3 .ielts/ielts.db "UPDATE synonyms SET review_count = review_count + 1 WHERE id IN (3, 8, 12);"
    ```
 
 5. 汇报：答对 {x}/10，列出没答上的几组。

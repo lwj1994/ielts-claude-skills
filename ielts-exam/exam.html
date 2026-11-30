@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IELTS 机考练习台</title>
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; font: 16px/1.55 Arial, Helvetica, "PingFang SC", "Microsoft YaHei", sans-serif;
+         color: #222; background: #fff; }
+  button { font: inherit; cursor: pointer; }
+  input[type=text], select, textarea { font: inherit; color: inherit; }
+
+  /* 顶栏：考生信息 · 剩余时间 · 音频 */
+  #top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+         height: 48px; padding: 0 16px; border-bottom: 1px solid #c8c8c8; font-size: 14px; }
+  #top .who { color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #clock { font-weight: bold; font-size: 15px; }
+  #clock.low { color: #c00; }
+  #tools { justify-self: end; display: flex; align-items: center; gap: 10px; color: #555; }
+  #tools audio { height: 28px; }
+  #tools input[type=range] { width: 90px; vertical-align: middle; }
+
+  /* Part 说明框 */
+  #partbox { margin: 10px 16px 0; padding: 8px 14px; background: #f1f1f1; border: 1px solid #d6d6d6; }
+  #partbox b { display: block; }
+
+  main { flex: 1; min-height: 0; display: flex; }
+  .scroll { overflow: auto; padding: 12px 20px 24px; }
+  .full { flex: 1; }
+  .split { flex: 1; display: flex; min-height: 0; margin: 10px 16px 0; border: 1px solid #d6d6d6; }
+  .split .left { flex: 0 0 50%; }
+  .split .right { flex: 1; }
+  .divider { flex: 0 0 9px; cursor: col-resize; background: #eee; border-left: 1px solid #d6d6d6; border-right: 1px solid #d6d6d6;
+             display: flex; align-items: center; justify-content: center; color: #999; font-size: 12px; user-select: none; }
+
+  .passage h2 { font-size: 20px; margin: 4px 0 12px; }
+  .passage p { margin: 0 0 14px; }
+  mark { background: #ffe066; color: inherit; }
+
+  .group { margin: 4px 0 26px; }
+  .group h3 { font-size: 16px; margin: 0 0 4px; }
+  .group .instr { margin: 0 0 10px; }
+  .group .gtitle { font-weight: bold; text-align: center; margin: 12px 0; }
+  .q { margin: 10px 0; padding: 6px 8px; border-left: 3px solid transparent; }
+  .q.current { border-left-color: #2f6fd6; background: #f5f8fd; }
+  .q .opts { margin: 6px 0 0 24px; }
+  .q .opts label { display: block; padding: 2px 0; cursor: pointer; }
+  .q input[type=text] { width: 150px; height: 28px; padding: 0 6px; border: 1px solid #888; text-align: center; }
+  .q input[type=text]::placeholder { color: #222; font-weight: bold; }
+  .q select { height: 28px; min-width: 70px; }
+  .optlist { margin: 0 0 10px; padding: 8px 12px; border: 1px solid #d6d6d6; }
+  .optlist div { margin: 2px 0; }
+
+  .writing-prompt { white-space: pre-wrap; }
+  textarea.essay { width: 100%; height: calc(100% - 34px); min-height: 280px; padding: 10px; border: 1px solid #888;
+                   line-height: 1.7; resize: none; }
+  .wc { margin-top: 6px; font-size: 14px; }
+
+  /* 底部导航 */
+  #nav { display: flex; align-items: stretch; gap: 0; height: 56px; margin-top: 10px; border-top: 1px solid #c8c8c8; }
+  #nav .parts { flex: 1; display: flex; align-items: stretch; overflow-x: auto; }
+  #nav .part { display: flex; align-items: center; gap: 4px; padding: 0 14px; border: 0; border-right: 1px solid #ddd;
+               background: #fff; white-space: nowrap; }
+  #nav .part.other { color: #444; }
+  #nav .part.other:hover { background: #f4f4f4; }
+  #nav .part .plabel { font-weight: bold; margin-right: 8px; }
+  #nav .n { width: 30px; height: 30px; padding: 0; border: 1px solid #aaa; background: #fff; font-size: 14px;
+            border-bottom-width: 1px; }
+  #nav .n.answered { border-bottom: 4px solid #2f6fd6; }
+  #nav .n.current { background: #2f6fd6; border-color: #2f6fd6; color: #fff; }
+  #nav .arrows { display: flex; align-items: center; gap: 6px; padding: 0 12px; border-left: 1px solid #ddd; }
+  #nav .arrows button { width: 40px; height: 36px; border: 1px solid #aaa; background: #fff; font-size: 18px; }
+  #nav .arrows #submitBtn { width: auto; padding: 0 14px; background: #2f6fd6; border-color: #2f6fd6; color: #fff; font-size: 15px; }
+
+  /* 说明页、开始页、成绩页 */
+  .page { flex: 1; overflow: auto; padding: 32px 20px; }
+  .page .inner { max-width: 760px; margin: 0 auto; }
+  .page h1 { font-size: 24px; margin: 0 0 4px; }
+  .page h2 { font-size: 15px; margin: 22px 0 6px; letter-spacing: .04em; }
+  .page ul { margin: 0; padding-left: 20px; }
+  .page .btn { margin-top: 24px; padding: 8px 28px; border: 1px solid #2f6fd6; background: #2f6fd6; color: #fff; }
+  .page .btn.plain { background: #fff; color: #222; border-color: #aaa; }
+  table.grid { border-collapse: collapse; margin: 10px 0; }
+  table.grid td, table.grid th { border: 1px solid #ccc; padding: 4px 10px; text-align: left; }
+  .small { font-size: 13px; color: #555; }
+
+  #ctx { position: fixed; z-index: 10; background: #fff; border: 1px solid #aaa; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  #ctx button { display: block; width: 100%; padding: 6px 18px; border: 0; background: #fff; text-align: left; }
+  #ctx button:hover { background: #eef3fb; }
+  svg text { font: 12px Arial, sans-serif; fill: #222; }
+</style>
+</head>
+<body>
+<header id="top" hidden>
+  <div class="who" id="who"></div>
+  <div id="clock"></div>
+  <div id="tools"></div>
+</header>
+<div id="partbox" hidden></div>
+<main id="main"><div class="page"><div class="inner">Loading…</div></div></main>
+<footer id="nav" hidden></footer>
+<div id="ctx" hidden><button id="ctxHl">Highlight</button><button id="ctxClear">Clear highlight</button></div>
+
+<script>
+"use strict";
+const examId = decodeURIComponent(location.pathname.split("/")[2] || "");
+const STORE_KEY = "ielts-exam:" + examId;
+const NAMES = { listening: "Listening", reading: "Reading", writing: "Writing" };
+const CN = { listening: "听力", reading: "阅读", writing: "写作" };
+const CHOICES = { tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"] };
+let EXAM = null;
+let S = null;            // 作答进度，保存在 localStorage
+let timerHandle = null;
+let speech = null;       // 浏览器朗读兜底的状态
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const words = t => (String(t).trim().match(/\S+/g) || []).length;
+const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(S));
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({ ok: false, error: "服务返回了无法解析的内容" }));
+  if (!res.ok && res.status !== 409) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+// ------------------------------------------------------------ 试卷结构
+
+const sectionsOf = exam => ["listening", "reading", "writing"].filter(s => exam[s]);
+function units(sec) {
+  if (sec === "listening") return EXAM.listening.parts;
+  if (sec === "reading") return EXAM.reading.passages;
+  return EXAM.writing.tasks;
+}
+const groupNos = g => g.type === "mcq_multi" ? g.question_nos : g.questions.map(q => q.no);
+const unitNos = u => u.groups.flatMap(groupNos).sort((a, b) => a - b);
+const allNos = sec => units(sec).flatMap(unitNos).sort((a, b) => a - b);
+const unitOf = (sec, no) => units(sec).findIndex(u => unitNos(u).includes(no));
+// 多选题的答案存在该题组第一个题号下
+function anchorOf(sec, no) {
+  for (const u of units(sec)) for (const g of u.groups) {
+    const nos = groupNos(g);
+    if (nos.includes(no)) return g.type === "mcq_multi" ? nos[0] : no;
+  }
+  return no;
+}
+function hasAnswer(sec, no) {
+  const v = S.answers[sec][anchorOf(sec, Number(no))];
+  return Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim());
+}
+const minWords = t => t.min_words || (t.no === 1 ? 150 : 250);
+
+function sectionSeconds(sec) {
+  if (sec === "listening") {
+    const parts = EXAM.listening.parts;
+    const audio = parts.reduce((s, p) => s + (p.audio_seconds || 0), 0);
+    return Math.ceil((audio || parts.length * 420) + 120);
+  }
+  if (sec === "reading") return (EXAM.reading.minutes || 20 * EXAM.reading.passages.length) * 60;
+  const tasks = EXAM.writing.tasks.map(t => t.no);
+  return (EXAM.writing.minutes || (tasks.length === 2 ? 60 : tasks[0] === 1 ? 20 : 40)) * 60;
+}
+const mmss = sec => { sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; };
+
+// ------------------------------------------------------------ 启动
+
+async function boot() {
+  let data;
+  try { data = await api("/api/exams/" + encodeURIComponent(examId)); }
+  catch (e) { return page(`<h1>打不开这份试卷</h1><p>${esc(e.message)}</p><p><a href="/">返回试卷列表</a></p>`); }
+  EXAM = data.exam;
+  document.title = EXAM.title + " · IELTS 机考练习台";
+  if (data.attempt && data.attempt.result) return showResult(data.attempt.result);
+  try { S = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch (_) { S = null; }
+  if (S && S.flow && S.idx < S.flow.length) return showStart(true);
+  S = null;
+  showStart(false);
+}
+
+function page(html) {
+  $("#partbox").hidden = true;
+  $("#nav").hidden = true;
+  $("#main").innerHTML = `<div class="page"><div class="inner">${html}</div></div>`;
+}
+
+function showStart(resume) {
+  $("#top").hidden = true;
+  const flow = sectionsOf(EXAM);
+  const rows = flow.map(s => {
+    const detail = s === "writing" ? EXAM.writing.tasks.map(t => "Part " + t.no).join(" + ")
+      : `${units(s).length} 个 Part · ${allNos(s).length} 题`;
+    return `<tr><td>${NAMES[s]} ${CN[s]}</td><td>${detail}</td><td>约 ${Math.round(sectionSeconds(s) / 60)} 分钟</td></tr>`;
+  }).join("");
+  const tts = EXAM.listening && EXAM.listening.tts === "browser"
+    ? `<p>注意：这份听力还没有合成音频，会用浏览器自带的语音朗读，发音不如真人，适合熟悉题型。</p>` : "";
+  page(`<h1>${esc(EXAM.title)}</h1>
+    <div class="small">${esc(EXAM.module || "Academic")} · ${esc(EXAM.source || "")}</div>
+    <table class="grid">${rows}</table>${tts}
+    ${resume ? `<p>你有一份没做完的作答，当前在 <b>${NAMES[S.flow[S.idx]]}</b>。</p>
+      <button class="btn" id="go">继续作答</button> <button class="btn plain" id="restart">从头开始</button>`
+    : `<h2>选择模式</h2>
+      <label><input type="radio" name="mode" value="exam" checked> 考试模式：严格计时，听力只放一遍，时间到自动进入下一部分</label><br>
+      <label><input type="radio" name="mode" value="practice"> 练习模式：正计时，听力可以暂停和拖动</label>
+      <h2>操作说明</h2>
+      <ul>
+        <li>顺序和真实机考一致：Listening → Reading → Writing，每部分提交后不能返回。</li>
+        <li>底部是题号导航：蓝底是当前题，下划线是已作答；点其它 Part 可以切换。</li>
+        <li>阅读原文选中文字后右键，可以高亮。中间的竖条可以拖动调整左右宽度。</li>
+        <li>答案自动保存在浏览器里，刷新页面不会丢。</li>
+      </ul>
+      <button class="btn" id="go">开始</button>`}`);
+  $("#go").onclick = () => {
+    if (!resume) {
+      const mode = document.querySelector("input[name=mode]:checked").value;
+      S = { mode, flow, idx: 0, unit: 0, cur: null, answers: { listening: {}, reading: {}, writing: {} },
+            intro: {}, started: {}, elapsed: {}, audio: { part: 0, time: 0, done: false },
+            split: 50, hl: {}, volume: 1 };
+      save();
+      api(`/api/exams/${encodeURIComponent(examId)}/start`, {}).catch(() => {});
+    }
+    window.addEventListener("beforeunload", warnLeave);
+    enterSection();
+  };
+  if (resume) $("#restart").onclick = () => {
+    if (confirm("清空当前作答，从头开始？")) { localStorage.removeItem(STORE_KEY); S = null; showStart(false); }
+  };
+}
+
+function warnLeave(e) { if (S && S.idx < S.flow.length) { e.preventDefault(); e.returnValue = ""; } }
+
+// ------------------------------------------------------------ 每部分：说明页 → 作答
+
+const current = () => S.flow[S.idx];
+
+function enterSection() {
+  const sec = current();
+  $("#top").hidden = false;
+  $("#who").textContent = `Test taker · ${EXAM.title}`;
+  $("#tools").innerHTML = "";
+  if (!S.intro[sec]) return showIntro(sec);
+  startSection();
+}
+
+function showIntro(sec) {
+  clearInterval(timerHandle);
+  $("#clock").textContent = `IELTS ${NAMES[sec]}`;
+  $("#clock").classList.remove("low");
+  const n = units(sec).length;
+  const mins = Math.round(sectionSeconds(sec) / 60);
+  let info;
+  if (sec === "listening") info = [
+    `There are ${allNos(sec).length} questions in this test. Each correct answer is worth one mark.`,
+    `The test has ${n} part${n > 1 ? "s" : ""}. ${S.mode === "practice" ? "In practice mode you can pause and replay the recording." : "You will hear each part once only."}`,
+    "Before each part you will have some time to read the questions.",
+    "Write your answers in the boxes on screen as you listen."];
+  else if (sec === "reading") info = [
+    `There are ${allNos(sec).length} questions in this test. Each correct answer is worth one mark.`,
+    `The test has ${n} passage${n > 1 ? "s" : ""}.`,
+    "Select text in a passage and right-click to highlight it."];
+  else info = [
+    `There ${n > 1 ? "are 2 parts" : "is 1 part"} to this test.`,
+    n > 1 ? "Part 2 contributes twice as much as Part 1 to the writing score." : `Write at least ${minWords(EXAM.writing.tasks[0])} words.`,
+    "The word count is shown below the answer box."];
+  page(`<h1>IELTS ${NAMES[sec]}</h1>
+    <div>Time: ${sec === "listening" ? "approximately " : ""}${mins} minutes</div>
+    <h2>INSTRUCTIONS TO TEST TAKERS</h2>
+    <ul><li>Answer all the questions.</li><li>You can change your answers at any time during the test.</li>
+      ${S.idx + 1 < S.flow.length ? "<li>Once you submit this section you cannot return to it.</li>" : ""}</ul>
+    <h2>INFORMATION FOR TEST TAKERS</h2>
+    <ul>${info.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <button class="btn" id="startSec">Start ${NAMES[sec]}</button>`);
+  $("#startSec").onclick = () => {
+    S.intro[sec] = true;
+    S.started[sec] = Date.now();
+    S.unit = 0;
+    S.cur = sec === "writing" ? null : allNos(sec)[0];
+    save();
+    startSection();
+  };
+}
+
+function startSection() {
+  const sec = current();
+  if (sec === "listening") setupAudio();
+  render();
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerHandle);
+  const tick = () => {
+    const sec = current();
+    const used = (Date.now() - S.started[sec]) / 1000;
+    const clock = $("#clock");
+    if (S.mode === "practice") { clock.textContent = `Practice · ${mmss(used)}`; return; }
+    const left = sectionSeconds(sec) - used;
+    clock.textContent = left >= 60 ? `${Math.ceil(left / 60)} minutes left` : `${Math.max(0, Math.ceil(left))} seconds left`;
+    clock.classList.toggle("low", left < 300);
+    if (left <= 0) finishSection(true);
+  };
+  tick();
+  timerHandle = setInterval(tick, 1000);
+}
+
+function finishSection(timeUp) {
+  const sec = current();
+  if (!timeUp) {
+    const blank = sec === "writing" ? 0 : allNos(sec).filter(n => !hasAnswer(sec, n)).length;
+    const last = S.idx === S.flow.length - 1;
+    let msg = last ? "Submit your answers and finish the test?" : `Submit the ${NAMES[sec]} section? You cannot return to it.`;
+    if (blank) msg = `${blank} question${blank > 1 ? "s are" : " is"} unanswered.\n` + msg;
+    if (sec === "writing") {
+      const short = EXAM.writing.tasks.filter(t => words(S.answers.writing[t.no] || "") < minWords(t));
+      if (short.length) msg = short.map(t => `Part ${t.no}: fewer than ${minWords(t)} words.`).join("\n") + "\n" + msg;
+    }
+    if (!confirm(msg)) return;
+  }
+  stopAudio();
+  $("#tools").innerHTML = "";
+  S.elapsed[sec] = Math.round((Date.now() - S.started[sec]) / 1000);
+  S.idx += 1;
+  save();
+  if (S.idx >= S.flow.length) return submit();
+  enterSection();
+}
+
+async function submit() {
+  clearInterval(timerHandle);
+  window.removeEventListener("beforeunload", warnLeave);
+  $("#clock").textContent = "";
+  page("Submitting…");
+  try {
+    const data = await api(`/api/exams/${encodeURIComponent(examId)}/submit`,
+      { answers: S.answers, mode: S.mode, elapsed: S.elapsed });
+    localStorage.removeItem(STORE_KEY);
+    showResult(data.attempt.result);
+  } catch (e) {
+    page(`<h1>交卷失败</h1><p>${esc(e.message)}</p><p>作答仍保存在浏览器里。确认本地服务还在运行后点重试。</p>
+      <button class="btn" id="retry">重试交卷</button>`);
+    $("#retry").onclick = submit;
+  }
+}
+
+// ------------------------------------------------------------ 作答界面
+
+function partInstruction(sec, u) {
+  if (sec === "writing") return `You should spend about ${u.no === 1 ? 20 : 40} minutes on this task. Write at least ${minWords(u)} words.`;
+  const nos = unitNos(u);
+  const range = nos.length > 1 ? `questions ${nos[0]}–${nos[nos.length - 1]}` : `question ${nos[0]}`;
+  return sec === "listening" ? `Listen and answer ${range}.` : `Read the text and answer ${range}.`;
+}
+
+function render() {
+  const sec = current();
+  const list = units(sec);
+  if (!list[S.unit]) S.unit = 0;
+  const u = list[S.unit];
+  const box = $("#partbox");
+  box.hidden = false;
+  box.innerHTML = `<b>Part ${u.no}</b>${esc(partInstruction(sec, u))}`;
+  if (sec === "writing") renderWriting(u);
+  else if (sec === "listening") {
+    $("#main").innerHTML = `<div class="scroll full" id="qpane">${u.groups.map(g => renderGroup(sec, g)).join("")}</div>`;
+  } else {
+    const key = `${sec}:${S.unit}`;
+    const passage = S.hl[key] || `<h2>${esc(u.title || "Passage " + u.no)}</h2>` +
+      u.paragraphs.map(p => `<p>${p.label ? `<b>${esc(p.label)}</b>&nbsp; ` : ""}${esc(p.text)}</p>`).join("");
+    $("#main").innerHTML = `<div class="split" id="split">
+      <div class="left scroll passage" id="ppane" style="flex-basis:${S.split}%">${passage}</div>
+      <div class="divider" id="divider" title="Drag to resize">⋮</div>
+      <div class="right scroll" id="qpane">${u.groups.map(g => renderGroup(sec, g)).join("")}</div></div>`;
+    bindDivider();
+  }
+  if (sec !== "writing") { bindInputs(sec); markCurrent(); }
+  renderNav();
+}
+
+function renderGroup(sec, g) {
+  const nos = groupNos(g);
+  const range = nos.length > 1 ? `Questions ${Math.min(...nos)}–${Math.max(...nos)}` : `Question ${nos[0]}`;
+  let body;
+  if (g.type === "mcq_multi") {
+    const chosen = S.answers[sec][nos[0]] || [];
+    body = `<div class="q" id="q-${nos[0]}" data-q="${nos[0]}"><b>${nos.join(" & ")}</b>&nbsp; ${esc(g.text || "")}
+      <div class="opts">${g.options.map(o => `<label><input type="checkbox" data-multi="${nos[0]}" data-max="${nos.length}"
+        value="${esc(o.key)}" ${chosen.includes(o.key) ? "checked" : ""}> <b>${esc(o.key)}</b>&nbsp; ${esc(o.text)}</label>`).join("")}</div></div>`;
+  } else {
+    const shared = g.type === "matching" && g.options
+      ? `<div class="optlist">${g.options.map(o => `<div><b>${esc(o.key)}</b>&nbsp; ${esc(o.text)}</div>`).join("")}</div>` : "";
+    body = shared + g.questions.map(q => {
+      const v = S.answers[sec][q.no] || "";
+      let inner;
+      if (g.type === "completion") {
+        const input = `<input type="text" data-no="${q.no}" value="${esc(v)}" placeholder="${q.no}" autocomplete="off" spellcheck="false">`;
+        const parts = String(q.text).split("___");
+        inner = parts.length > 1 ? parts.map(esc).join(input) : `<b>${q.no}</b>&nbsp; ${esc(q.text)} ${input}`;
+      } else if (CHOICES[g.type]) {
+        inner = `<b>${q.no}</b>&nbsp; ${esc(q.text)}<div class="opts">${CHOICES[g.type].map(c =>
+          `<label><input type="radio" name="q${q.no}" data-no="${q.no}" value="${c}" ${v === c ? "checked" : ""}> ${c}</label>`).join("")}</div>`;
+      } else if (g.type === "mcq") {
+        inner = `<b>${q.no}</b>&nbsp; ${esc(q.text)}<div class="opts">${q.options.map(o =>
+          `<label><input type="radio" name="q${q.no}" data-no="${q.no}" value="${esc(o.key)}" ${v === o.key ? "checked" : ""}> <b>${esc(o.key)}</b>&nbsp; ${esc(o.text)}</label>`).join("")}</div>`;
+      } else {
+        inner = `<b>${q.no}</b>&nbsp; ${esc(q.text)}&nbsp; <select data-no="${q.no}"><option value=""></option>${g.options.map(o =>
+          `<option value="${esc(o.key)}" ${v === o.key ? "selected" : ""}>${esc(o.key)}</option>`).join("")}</select>`;
+      }
+      return `<div class="q" id="q-${q.no}" data-q="${q.no}">${inner}</div>`;
+    }).join("");
+  }
+  return `<div class="group"><h3>${range}</h3><div class="instr">${esc(g.instruction || "")}</div>
+    ${g.title ? `<div class="gtitle">${esc(g.title)}</div>` : ""}${body}</div>`;
+}
+
+function bindInputs(sec) {
+  const pane = $("#qpane");
+  pane.querySelectorAll("[data-no]").forEach(el => {
+    el.addEventListener(el.tagName === "SELECT" || el.type === "radio" ? "change" : "input", () => {
+      if (el.type === "radio" && !el.checked) return;
+      S.answers[sec][el.dataset.no] = el.value.trim() ? el.value : "";
+      save(); renderNav();
+    });
+  });
+  pane.querySelectorAll("[data-multi]").forEach(el => {
+    el.addEventListener("change", () => {
+      const boxes = [...pane.querySelectorAll(`[data-multi="${el.dataset.multi}"]`)];
+      const picked = boxes.filter(b => b.checked);
+      if (picked.length > Number(el.dataset.max)) { el.checked = false; return; }
+      S.answers[sec][el.dataset.multi] = picked.map(b => b.value);
+      save(); renderNav();
+    });
+  });
+  // 点到哪道题，哪道题就是当前题
+  const follow = e => { const q = e.target.closest(".q"); if (q && Number(q.dataset.q) !== S.cur) { S.cur = Number(q.dataset.q); save(); markCurrent(); renderNav(); } };
+  pane.addEventListener("focusin", follow);
+  pane.addEventListener("click", follow);
+}
+
+function markCurrent() {
+  document.querySelectorAll(".q.current").forEach(el => el.classList.remove("current"));
+  const el = document.getElementById("q-" + anchorOf(current(), S.cur));
+  if (el) el.classList.add("current");
+}
+
+function goTo(no, focus = true) {
+  const sec = current();
+  const ui = unitOf(sec, no);
+  S.cur = no;
+  if (ui !== S.unit) { S.unit = ui; render(); } else { markCurrent(); renderNav(); }
+  save();
+  const el = document.getElementById("q-" + anchorOf(sec, no));
+  if (el) {
+    el.scrollIntoView({ block: "center" });
+    const input = el.querySelector("input[type=text], select, input:checked") || el.querySelector("input");
+    if (focus && input) input.focus({ preventScroll: true });
+  }
+}
+
+function renderNav() {
+  const sec = current();
+  const nav = $("#nav");
+  nav.hidden = false;
+  const list = units(sec);
+  const parts = list.map((u, i) => {
+    if (sec === "writing") {
+      return `<button class="part ${i === S.unit ? "" : "other"}" data-unit="${i}"><span class="plabel">Part ${u.no}</span>
+        <span class="small">${words(S.answers.writing[u.no] || "")} words</span></button>`;
+    }
+    const nos = unitNos(u);
+    if (i === S.unit) {
+      return `<div class="part"><span class="plabel">Part ${u.no}</span>${nos.map(n =>
+        `<button class="n ${hasAnswer(sec, n) ? "answered" : ""} ${n === S.cur ? "current" : ""}" data-no="${n}">${n}</button>`).join("")}</div>`;
+    }
+    const done = nos.filter(n => hasAnswer(sec, n)).length;
+    return `<button class="part other" data-unit="${i}"><span class="plabel">Part ${u.no}</span>${done} of ${nos.length}</button>`;
+  }).join("");
+  nav.innerHTML = `<div class="parts">${parts}</div>
+    <div class="arrows"><button id="prev" title="Previous">&larr;</button><button id="next" title="Next">&rarr;</button>
+      <button id="submitBtn" title="Submit section">&#10003; Submit</button></div>`;
+  nav.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.unit);
+    if (sec === "writing") { S.unit = i; save(); render(); return; }
+    goTo(unitNos(list[i])[0]);
+  });
+  nav.querySelectorAll(".n").forEach(b => b.onclick = () => goTo(Number(b.dataset.no)));
+  const step = d => {
+    if (sec === "writing") { const i = S.unit + d; if (i >= 0 && i < list.length) { S.unit = i; save(); render(); } return; }
+    const all = allNos(sec);
+    const i = all.indexOf(S.cur) + d;
+    if (i >= 0 && i < all.length) goTo(all[i]);
+  };
+  $("#prev").onclick = () => step(-1);
+  $("#next").onclick = () => step(1);
+  $("#submitBtn").onclick = () => finishSection(false);
+}
+
+// 中间竖条拖动调整左右宽度
+function bindDivider() {
+  const divider = $("#divider"), split = $("#split"), left = $("#ppane");
+  divider.onmousedown = e => {
+    e.preventDefault();
+    const rect = split.getBoundingClientRect();
+    const move = ev => {
+      S.split = Math.min(80, Math.max(20, ((ev.clientX - rect.left) / rect.width) * 100));
+      left.style.flexBasis = S.split + "%";
+    };
+    const up = () => { document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up); save(); };
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", up);
+  };
+}
+
+// ------------------------------------------------------------ 高亮（阅读原文，右键菜单）
+
+let ctxRange = null, ctxMark = null;
+document.addEventListener("contextmenu", e => {
+  const pane = e.target.closest && e.target.closest("#ppane");
+  if (!pane) return;
+  const sel = getSelection();
+  const range = sel.rangeCount && !sel.isCollapsed ? sel.getRangeAt(0) : null;
+  const inOnePara = range && range.commonAncestorContainer.nodeType === 3
+    ? range.commonAncestorContainer.parentElement.closest("#ppane p, #ppane h2")
+    : range && range.commonAncestorContainer.closest && range.commonAncestorContainer.closest("#ppane p, #ppane h2");
+  ctxRange = inOnePara ? range : null;
+  ctxMark = e.target.closest("mark");
+  if (!ctxRange && !ctxMark) return;
+  e.preventDefault();
+  $("#ctxHl").hidden = !ctxRange;
+  $("#ctxClear").hidden = !ctxMark;
+  const menu = $("#ctx");
+  menu.style.left = e.clientX + "px";
+  menu.style.top = e.clientY + "px";
+  menu.hidden = false;
+});
+document.addEventListener("click", e => { if (!e.target.closest("#ctx")) $("#ctx").hidden = true; });
+$("#ctxHl").onclick = () => {
+  const mark = document.createElement("mark");
+  mark.appendChild(ctxRange.extractContents());
+  ctxRange.insertNode(mark);
+  getSelection().removeAllRanges();
+  keepHighlights();
+};
+$("#ctxClear").onclick = () => {
+  const parent = ctxMark.parentNode;
+  while (ctxMark.firstChild) parent.insertBefore(ctxMark.firstChild, ctxMark);
+  parent.removeChild(ctxMark);
+  parent.normalize();
+  keepHighlights();
+};
+function keepHighlights() {
+  $("#ctx").hidden = true;
+  S.hl[`${current()}:${S.unit}`] = $("#ppane").innerHTML;
+  save();
+}
+
+// ------------------------------------------------------------ 听力音频（顶栏）
+
+function setupAudio() {
+  const tools = $("#tools");
+  const vol = `<label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="${S.volume}"></label>`;
+  if (S.audio.done) { tools.innerHTML = `<span>Audio finished</span>`; return; }
+  if (EXAM.listening.tts === "browser") {
+    tools.innerHTML = `<span id="audioState"></span><button id="speakBtn">${speech ? "Pause" : "Play"}</button>${vol}`;
+    $("#vol").oninput = e => { S.volume = Number(e.target.value); save(); };
+    $("#audioState").textContent = `Browser voice · Part ${EXAM.listening.parts[S.audio.part].no}`;
+    $("#speakBtn").onclick = () => {
+      if (!speech) return speakPart();
+      if (S.mode !== "practice") return;
+      if (speechSynthesis.paused) { speechSynthesis.resume(); $("#speakBtn").textContent = "Pause"; }
+      else { speechSynthesis.pause(); $("#speakBtn").textContent = "Resume"; }
+    };
+    if (S.mode !== "practice" && speech) $("#speakBtn").disabled = true;
+    return;
+  }
+  const practice = S.mode === "practice";
+  tools.innerHTML = `<span id="audioState"></span><audio id="audio" preload="auto" ${practice ? "controls" : ""}></audio>${vol}`;
+  const audio = $("#audio");
+  audio.volume = S.volume;
+  $("#vol").oninput = e => { S.volume = audio.volume = Number(e.target.value); save(); };
+  loadPart(audio, !practice);
+}
+
+function loadPart(audio, autoplay) {
+  const parts = EXAM.listening.parts;
+  const p = parts[S.audio.part];
+  const state = $("#audioState");
+  audio.src = p.audio;
+  audio.addEventListener("loadedmetadata", () => { if (S.audio.time) audio.currentTime = S.audio.time; }, { once: true });
+  audio.ontimeupdate = () => { S.audio.time = audio.currentTime; if (Math.round(audio.currentTime) % 3 === 0) save(); };
+  audio.onended = () => {
+    S.audio.time = 0;
+    if (S.audio.part + 1 < parts.length) {
+      S.audio.part += 1; save();
+      goTo(unitNos(parts[S.audio.part])[0], false);
+      loadPart(audio, true);
+    } else { S.audio.done = true; save(); state.textContent = "Audio finished · check your answers"; }
+  };
+  state.textContent = `Part ${p.no}`;
+  if (!autoplay) return;
+  audio.play().then(() => { state.textContent = `Part ${p.no} · playing`; }).catch(() => {
+    state.innerHTML = `<button id="playBtn">Play Part ${p.no}</button>`;
+    $("#playBtn").onclick = () => audio.play().then(() => { state.textContent = `Part ${p.no} · playing`; });
+  });
+}
+
+function stopAudio() {
+  const a = $("#audio"); if (a) a.pause();
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  speech = null;
+}
+
+// 没有合成音频时，用浏览器自带语音朗读录音稿
+function speakPart() {
+  const parts = EXAM.listening.parts;
+  const p = parts[S.audio.part];
+  const voices = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+  const gb = voices.filter(v => /GB|AU|IE|NZ/i.test(v.lang));
+  const pool = gb.length >= 2 ? gb : voices.length ? voices : [null];
+  const speakers = [...new Set(p.script.map(l => l.speaker))];
+  const lines = [{ text: p.intro || `Part ${p.no}`, voice: pool[0], pauseAfter: 8000 }]
+    .concat(p.script.map(l => ({ text: l.text, voice: pool[(speakers.indexOf(l.speaker) + 1) % pool.length], pauseAfter: 350 })));
+  speech = { i: 0 };
+  setupAudio();
+  const next = () => {
+    if (!speech) return;
+    if (speech.i >= lines.length) {
+      speech = null;
+      if (S.audio.part + 1 < parts.length) {
+        S.audio.part += 1; save();
+        goTo(unitNos(parts[S.audio.part])[0], false);
+        setupAudio(); setTimeout(speakPart, 1500);
+      } else { S.audio.done = true; save(); setupAudio(); }
+      return;
+    }
+    const line = lines[speech.i++];
+    const u = new SpeechSynthesisUtterance(line.text);
+    if (line.voice) { u.voice = line.voice; u.lang = line.voice.lang; } else u.lang = "en-GB";
+    u.rate = 0.95;
+    u.volume = S.volume;
+    u.onend = () => setTimeout(next, line.pauseAfter);
+    speechSynthesis.speak(u);
+  };
+  next();
+}
+
+// ------------------------------------------------------------ 写作
+
+function renderWriting(t) {
+  $("#main").innerHTML = `<div class="split" id="split">
+    <div class="left scroll" id="wpane" style="flex-basis:${S.split}%">
+      <p class="writing-prompt">${esc(t.prompt)}</p>${t.chart ? renderChart(t.chart) : ""}</div>
+    <div class="divider" id="divider" title="Drag to resize">⋮</div>
+    <div class="right scroll"><textarea class="essay" id="essay" spellcheck="false">${esc(S.answers.writing[t.no] || "")}</textarea>
+      <div class="wc" id="wc"></div></div></div>`;
+  const ta = $("#essay"), wc = $("#wc");
+  const upd = () => { wc.textContent = `Word count: ${words(ta.value)}`; };
+  ta.addEventListener("input", () => { S.answers.writing[t.no] = ta.value; save(); upd(); updateWritingNav(); });
+  upd();
+  const divider = $("#divider"), split = $("#split"), left = $("#wpane");
+  divider.onmousedown = e => {
+    e.preventDefault();
+    const rect = split.getBoundingClientRect();
+    const move = ev => { S.split = Math.min(80, Math.max(20, ((ev.clientX - rect.left) / rect.width) * 100)); left.style.flexBasis = S.split + "%"; };
+    const up = () => { document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up); save(); };
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", up);
+  };
+}
+
+function updateWritingNav() {
+  document.querySelectorAll("#nav [data-unit]").forEach(b => {
+    const t = EXAM.writing.tasks[Number(b.dataset.unit)];
+    b.querySelector(".small").textContent = `${words(S.answers.writing[t.no] || "")} words`;
+  });
+}
+
+function renderChart(c) {
+  const colors = ["#222", "#888", "#ccc", "#555", "#aaa"];
+  if (c.type === "table") {
+    return `<table class="grid"><tr><th></th>${c.categories.map(x => `<th>${esc(x)}</th>`).join("")}</tr>
+      ${c.series.map(s => `<tr><th>${esc(s.name)}</th>${s.values.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</table>
+      ${c.title ? `<div class="small">${esc(c.title)}</div>` : ""}`;
+  }
+  const W = 570, H = 320, L = 72, R = 120, T = 30, B = 40;
+  const pw = W - L - R, ph = H - T - B;
+  const max = niceMax(Math.max(...c.series.flatMap(s => s.values), 0));
+  const y = v => T + ph - (v / max) * ph;
+  let g = "";
+  for (let i = 0; i <= 5; i++) {
+    const v = (max / 5) * i;
+    g += `<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" stroke="#eee"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fmtNum(v)}</text>`;
+  }
+  const band = pw / c.categories.length;
+  c.categories.forEach((cat, i) => { g += `<text x="${L + band * i + band / 2}" y="${H - B + 18}" text-anchor="middle">${esc(cat)}</text>`; });
+  if (c.type === "bar") {
+    const bw = (band * 0.75) / c.series.length;
+    c.series.forEach((s, si) => s.values.forEach((v, i) => {
+      g += `<rect x="${L + band * i + band * 0.125 + bw * si}" y="${y(v)}" width="${bw - 2}" height="${T + ph - y(v)}" fill="${colors[si % colors.length]}" stroke="#222" stroke-width=".5"/>`;
+    }));
+  } else {
+    c.series.forEach((s, si) => {
+      g += `<polyline points="${s.values.map((v, i) => `${L + band * i + band / 2},${y(v)}`).join(" ")}" fill="none" stroke="${colors[si % colors.length]}" stroke-width="2.5"/>`;
+      s.values.forEach((v, i) => { g += `<circle cx="${L + band * i + band / 2}" cy="${y(v)}" r="3.5" fill="${colors[si % colors.length]}"/>`; });
+    });
+  }
+  c.series.forEach((s, si) => {
+    g += `<rect x="${L + pw + 16}" y="${T + si * 22}" width="12" height="12" fill="${colors[si % colors.length]}" stroke="#222" stroke-width=".5"/><text x="${L + pw + 34}" y="${T + si * 22 + 11}">${esc(s.name)}</text>`;
+  });
+  g += `<line x1="${L}" x2="${L}" y1="${T}" y2="${T + ph}" stroke="#999"/><line x1="${L}" x2="${L + pw}" y1="${T + ph}" y2="${T + ph}" stroke="#999"/>`;
+  if (c.y_label) g += `<text x="12" y="${T + ph / 2}" transform="rotate(-90 12 ${T + ph / 2})" text-anchor="middle">${esc(c.y_label)}</text>`;
+  if (c.title) g += `<text x="${L + pw / 2}" y="16" text-anchor="middle" font-weight="bold">${esc(c.title)}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px">${g}</svg>`;
+}
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
+  return 10 * p;
+}
+const fmtNum = v => Number.isInteger(v) ? v.toLocaleString("en") : v.toFixed(1);
+
+// ------------------------------------------------------------ 成绩
+
+function showResult(result) {
+  clearInterval(timerHandle);
+  $("#top").hidden = true;
+  const rows = [], tables = [];
+  for (const sec of ["listening", "reading"]) {
+    const r = result[sec];
+    if (!r) continue;
+    const band = r.band == null ? "题量不足 10 题，不估分" : `约 Band ${r.band.toFixed(1)}${r.scaled ? "（按 40 题折算）" : ""}`;
+    rows.push(`<tr><td>${NAMES[sec]} ${CN[sec]}</td><td>${r.correct} / ${r.total}</td><td>${band}</td></tr>`);
+    tables.push(`<h2>${NAMES[sec]} ${CN[sec]} · 逐题</h2><table class="grid">
+      <tr><th>题号</th><th>你的答案</th><th>正确答案</th><th></th></tr>
+      ${r.items.map(it => `<tr><td>${it.no}</td><td>${esc(it.your || "—")}</td><td>${esc((it.answer || []).join(" / "))}</td>
+        <td>${it.ok ? "✓" : "✗"}${it.note ? " " + esc(it.note) : ""}</td></tr>`).join("")}</table>`);
+  }
+  if (result.writing) {
+    const w = result.writing.tasks.map(t => `Part ${t.no}：${t.words} 词${t.words < t.min_words ? `（不足 ${t.min_words}）` : ""}`).join("；");
+    rows.push(`<tr><td>Writing 写作</td><td>${w}</td><td>等待批改</td></tr>`);
+  }
+  page(`<h1>已交卷 · ${esc(EXAM.title)}</h1>
+    <p class="small">成绩已写入学习记录（工作区 .ielts/ielts.db）。Band 为近似换算，不是官方成绩。</p>
+    <table class="grid">${rows.join("")}</table>
+    <p>回到 Claude，说 <b>「交卷了」</b>：会逐题分析错因、批改作文，并更新学习记录。</p>
+    ${tables.join("")}`);
+}
+
+boot();
+</script>
+</body>
+</html>

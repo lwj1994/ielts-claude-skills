@@ -1,7 +1,7 @@
 ---
 name: ielts
 description: |
-  雅思备考 AI 教练系统入口。维护本地学习档案（SQLite），路由到写作 / 阅读 / 口语训练。
+  雅思备考 AI 教练系统入口。维护本地学习档案（SQLite），路由到写作 / 阅读 / 口语训练和模拟考试。
   触发方式：/ielts、「我要备考雅思」「雅思怎么准备」「IELTS」
 metadata:
   version: 1.1.0
@@ -29,14 +29,19 @@ metadata:
 
 ## 学习记录（SQLite）
 
-四个雅思 Skill 共用一个本地数据库 `~/.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。数据只在用户电脑上，不上传。
+五个雅思 Skill 共用当前工作区里的 `.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。
+
+- 所有路径都相对**当前工作区根目录**（启动 Claude Code 的目录）。执行命令前不要 `cd` 到别处。
+- 数据库、模考试卷、听力音频、语音模型全部放在 `.ielts/` 里，不写到工作区以外。`.ielts/.gitignore` 内容是 `*`，整个目录不会被 git 提交。
+- 数据只在用户电脑上，不上传。要全部清掉，用 `/ielts-uninstall`。
 
 ### 进入本 Skill 时：建表 + 读取（一条命令）
 
 ```bash
-mkdir -p ~/.ielts && sqlite3 -header ~/.ielts/ielts.db <<'IELTS_SQL'
--- 四个 ielts* Skill 共用这份建表语句，修改时四个 SKILL.md 一起改
-PRAGMA user_version = 1;
+mkdir -p .ielts && echo '*' > .ielts/.gitignore && sqlite3 -header .ielts/ielts.db <<'IELTS_SQL'
+-- schema:begin
+-- 五个 ielts* Skill 共用这份建表语句（schema:begin 到 schema:end）。修改时五个 SKILL.md 一起改，改完运行 python3 scripts/check_schema.py
+PRAGMA user_version = 2;
 CREATE TABLE IF NOT EXISTS profile (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   module TEXT,
@@ -91,6 +96,37 @@ CREATE TABLE IF NOT EXISTS speaking_stories (
   topics TEXT,
   part2_answer TEXT
 );
+CREATE TABLE IF NOT EXISTS listening_records (
+  id INTEGER PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  source TEXT,
+  correct INTEGER, total INTEGER,
+  main_cause TEXT
+);
+CREATE TABLE IF NOT EXISTS listening_mistakes (
+  id INTEGER PRIMARY KEY,
+  record_id INTEGER NOT NULL REFERENCES listening_records(id) ON DELETE CASCADE,
+  question_no TEXT,
+  question_type TEXT NOT NULL,
+  cause TEXT NOT NULL,
+  note TEXT
+);
+CREATE TABLE IF NOT EXISTS exam_attempts (
+  id INTEGER PRIMARY KEY,
+  exam_id TEXT NOT NULL UNIQUE,
+  title TEXT,
+  sections TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'started' CHECK (status IN ('started','submitted','reviewed')),
+  started_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  submitted_at TEXT,
+  answers_json TEXT,
+  result_json TEXT,
+  listening_record_id INTEGER REFERENCES listening_records(id) ON DELETE SET NULL,
+  reading_record_id INTEGER REFERENCES reading_records(id) ON DELETE SET NULL,
+  listening_band REAL,
+  reading_band REAL
+);
+-- schema:end
 SELECT module, target_band, exam_date,
   CAST(julianday(exam_date) - julianday(date('now','localtime')) AS INTEGER) AS days_left,
   listening, reading, writing, speaking, notes, updated_at
@@ -103,7 +139,15 @@ SELECT 'reading', COUNT(*), MAX(created_at),
   (SELECT correct || '/' || total FROM reading_records ORDER BY id DESC LIMIT 1)
 FROM reading_records
 UNION ALL
-SELECT 'speaking', COUNT(*), MAX(updated_at), NULL FROM speaking_stories;
+SELECT 'speaking', COUNT(*), MAX(updated_at), NULL FROM speaking_stories
+UNION ALL
+SELECT 'listening', COUNT(*), MAX(created_at),
+  (SELECT correct || '/' || total FROM listening_records ORDER BY id DESC LIMIT 1)
+FROM listening_records
+UNION ALL
+SELECT 'exam', COUNT(*), MAX(started_at),
+  (SELECT status FROM exam_attempts ORDER BY id DESC LIMIT 1)
+FROM exam_attempts;
 SELECT question_type, cause, COUNT(*) AS times
 FROM reading_mistakes GROUP BY question_type, cause ORDER BY times DESC LIMIT 3;
 IELTS_SQL
@@ -116,7 +160,7 @@ IELTS_SQL
 
 ### 写入约定
 
-- 写入同样用 `sqlite3 ~/.ielts/ielts.db <<'IELTS_SQL' ... IELTS_SQL`。分隔符带单引号，shell 不会展开用户文本里的 `$` 和反引号。
+- 写入同样用 `sqlite3 .ielts/ielts.db <<'IELTS_SQL' ... IELTS_SQL`。分隔符带单引号，shell 不会展开用户文本里的 `$` 和反引号。
 - SQL 字符串里的单引号写成两个：`It's` → `'It''s'`。
 - 用户没提供的字段写 `NULL`，不要编造。
 - 一次练习只写一次，放在一条命令里。写完用一句话告诉用户存了什么，不贴 SQL。
@@ -124,13 +168,13 @@ IELTS_SQL
 
 ### 本 Skill 读什么、写什么
 
-- **读**：`profile` 档案 + 三科练习概况 + 阅读最常见错因。用来决定要不要跳过摸底，以及今天推荐练什么。
+- **读**：`profile` 档案 + 各科练习和模考概况 + 阅读最常见错因。用来决定要不要跳过摸底，以及今天推荐练什么。最近一次模考是 `submitted`（交了卷还没讲评）→ 先建议去 `/ielts-exam` 讲评。
 - **写**：摸底结束后保存或更新 `profile`。
 
 首次保存（示例值，换成用户的真实回答；考试日期写成 `YYYY-MM-DD`，用户只说“12 月 14 日”就按今天推算年份，拿不准就问）：
 
 ```bash
-sqlite3 ~/.ielts/ielts.db <<'IELTS_SQL'
+sqlite3 .ielts/ielts.db <<'IELTS_SQL'
 INSERT INTO profile (id, module, target_band, exam_date, listening, reading, writing, speaking, notes)
 VALUES (1, 'Academic', 7.5, '2026-12-14', 6.5, 7.0, 6.0, 6.0, NULL)
 ON CONFLICT(id) DO UPDATE SET
@@ -177,6 +221,7 @@ UPDATE profile SET exam_date = '2027-01-10', updated_at = datetime('now','localt
    - A. 我要练写作
    - B. 我要练阅读
    - C. 我要准备口语素材
+   - D. 我要做模拟考试
 
 ### Step 2：路由
 
@@ -185,11 +230,13 @@ UPDATE profile SET exam_date = '2027-01-10', updated_at = datetime('now','localt
 | A | `/ielts-writing` | 写作批改 / 审题 / 改写 |
 | B | `/ielts-reading` | 阅读精读训练 |
 | C | `/ielts-speaking` | 口语素材生成 |
+| D | `/ielts-exam` | 浏览器机考模拟（听力 / 阅读 / 写作） |
 
 智能识别：
 - 用户没选直接丢了一篇作文 → 直接进 `/ielts-writing`
 - 用户丢了阅读文章和题目 → 直接进 `/ielts-reading`
 - 用户问口语话题/Part 2 → 直接进 `/ielts-speaking`
+- 用户说「模考」「来一套题」「交卷了」→ 直接进 `/ielts-exam`
 
 ---
 
@@ -239,7 +286,7 @@ UPDATE profile SET exam_date = '2027-01-10', updated_at = datetime('now','localt
 
 | 科目 | 工具 | 价值 |
 |------|--------|------|
-| 听力 | 自己练剑桥真题 + 精听 | ★★★☆☆ |
+| 听力 | 自己练剑桥真题 + 精听；`/ielts-exam` 做听力模考 | ★★★☆☆ |
 | 阅读 | `/ielts-reading` | ★★★☆☆ |
 | 写作 | `/ielts-writing` | ★★★★★ |
 | 口语 | Gemini Live / ChatGPT Voice + `/ielts-speaking`（素材） | ★★★☆☆ |
@@ -253,6 +300,7 @@ UPDATE profile SET exam_date = '2027-01-10', updated_at = datetime('now','localt
 | `/ielts-writing` | 写作四维批改 + 改写对比 + 审题 | 「批改作文」「帮我看看这篇」「审题」 |
 | `/ielts-reading` | 同义替换 + T/F/NG + 段落结构 | 「分析阅读」「这道为什么错」「同义替换」 |
 | `/ielts-speaking` | 话题分组 + 万能故事 + Part 3 预测 | 「口语素材」「话题分组」「万能故事」 |
+| `/ielts-exam` | 浏览器机考模拟 + 自动判分 + 讲评 | 「模考」「模拟考试」「来一套题」「交卷了」 |
 
 ---
 
@@ -263,12 +311,13 @@ UPDATE profile SET exam_date = '2027-01-10', updated_at = datetime('now','localt
 | 「看看我的记录」「我练了多少」 | 查询并汇总：档案、写作分数趋势、阅读错因排行、口语故事列表 |
 | 「改一下目标/考试时间」 | `UPDATE profile`，只改用户说的字段 |
 | 「删掉某一条」 | 先查出那条给用户确认，再执行 `PRAGMA foreign_keys = ON; DELETE FROM ... WHERE id = ...;` |
-| 「清空记录」「重新开始」 | 说明会删除 `~/.ielts/ielts.db` 里的全部档案和练习记录、无法恢复；用户确认后执行 `rm ~/.ielts/ielts.db` |
+| 「清空记录」「重新开始」 | 说明会删除 `.ielts/ielts.db` 里的全部档案和练习记录、无法恢复；用户确认后执行 `rm .ielts/ielts.db` |
+| 「卸载」「全部删掉」 | 转 `/ielts-uninstall`：连同模考试卷、语音模型和已安装的 Skill 一起清理 |
 
 写作趋势查询示例：
 
 ```bash
-sqlite3 -header ~/.ielts/ielts.db "SELECT date(created_at) AS day, task, overall, tr, cc, lr, gra FROM writing_records ORDER BY id DESC LIMIT 10;"
+sqlite3 -header .ielts/ielts.db "SELECT date(created_at) AS day, task, overall, tr, cc, lr, gra FROM writing_records ORDER BY id DESC LIMIT 10;"
 ```
 
 ---
@@ -278,5 +327,6 @@ sqlite3 -header ~/.ielts/ielts.db "SELECT date(created_at) AS day, task, overall
 - 你不批改作文 → 「把作文发给 /ielts-writing」
 - 你不分析阅读错题 → 「发给 /ielts-reading」
 - 你不生成口语素材 → 「发给 /ielts-speaking」
+- 你不出模考卷 → 「去 /ielts-exam」
 - 你不做心理咨询
 - 你做你的事：摸底、维护档案、路由、给建议

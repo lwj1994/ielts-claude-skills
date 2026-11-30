@@ -1,0 +1,148 @@
+{
+  "id": "sample",
+  "title": "示例模考 · 城市养蜂",
+  "module": "Academic",
+  "source": "AI 原创（示例）",
+  "listening": {
+    "parts": [
+      {
+        "no": 1,
+        "intro": "Part 1. You will hear a man phoning a leisure centre about swimming lessons. First, you have some time to look at questions 1 to 10.",
+        "voices": { "Receptionist": "bf_emma", "Caller": "bm_lewis" },
+        "script": [
+          { "speaker": "Receptionist", "text": "Good morning, Riverside Leisure Centre. How can I help you?" },
+          { "speaker": "Caller", "text": "Hi, I'm calling about the swimming lessons for adults. I saw a leaflet at the library." },
+          { "speaker": "Receptionist", "text": "Of course. We run two adult courses at the moment, a beginners' course and an improvers' course. Which one were you interested in?" },
+          { "speaker": "Caller", "text": "Well, I can swim a bit, but not very well, so probably the improvers' one." },
+          { "speaker": "Receptionist", "text": "Right. The improvers' course used to be on Tuesday evenings, but we moved it this term, so it now meets on Thursdays." },
+          { "speaker": "Caller", "text": "Thursday is fine. What time does it start?" },
+          { "speaker": "Receptionist", "text": "The session begins at seven fifteen and finishes at a quarter to nine." },
+          { "speaker": "Caller", "text": "OK. And how long does the course last?" },
+          { "speaker": "Receptionist", "text": "It runs for eight weeks." },
+          { "speaker": "Caller", "text": "And how much is it?" },
+          { "speaker": "Receptionist", "text": "If you're a member of the centre, it's seventy-two pounds. Otherwise the full price is ninety-six pounds." },
+          { "speaker": "Caller", "text": "I'm not a member, so I suppose it's the full price." },
+          { "speaker": "Receptionist", "text": "Let me take some details, then. Can I have your name?" },
+          { "speaker": "Caller", "text": "Yes, it's Daniel Hartley. That's H, A, R, T, L, E, Y." },
+          { "speaker": "Receptionist", "text": "Thank you. And your address?" },
+          { "speaker": "Caller", "text": "Flat three, forty-one Marsh Road." },
+          { "speaker": "Receptionist", "text": "Is that M, A, R, S, H?" },
+          { "speaker": "Caller", "text": "That's right." },
+          { "speaker": "Receptionist", "text": "Do you have any health conditions the instructor should know about?" },
+          { "speaker": "Caller", "text": "Not really. My knees are fine these days, although I did hurt my shoulder last year. It's much better now." },
+          { "speaker": "Receptionist", "text": "I'll make a note of the shoulder anyway. Now, you'll need to bring a towel and a swimming cap. Caps are compulsory in our pool. We provide floats and all the other equipment." },
+          { "speaker": "Caller", "text": "Do I need goggles?" },
+          { "speaker": "Receptionist", "text": "They're optional, but most people find them useful." },
+          { "speaker": "Caller", "text": "Great. And where should I go on the first evening? The changing rooms?" },
+          { "speaker": "Receptionist", "text": "No, come to the main reception first. The instructor will meet you there and show you around. Please arrive ten minutes early." }
+        ],
+        "groups": [
+          {
+            "type": "completion",
+            "instruction": "Complete the form below. Write ONE WORD AND/OR A NUMBER for each answer.",
+            "title": "Riverside Leisure Centre – Adult Swimming (Improvers)",
+            "word_limit": 1,
+            "questions": [
+              { "no": 1, "text": "Day: ___", "answer": ["Thursday", "Thursdays"] },
+              { "no": 2, "text": "Start time: ___", "answer": ["7.15", "7:15", "19.15", "19:15"] },
+              { "no": 3, "text": "Length of course: ___ weeks", "answer": ["8", "eight"] },
+              { "no": 4, "text": "Price for non-members: £___", "answer": ["96"] },
+              { "no": 5, "text": "Name: Daniel ___", "answer": ["Hartley"] },
+              { "no": 6, "text": "Address: Flat 3, 41 ___ Road", "answer": ["Marsh"] },
+              { "no": 7, "text": "Health note: injured ___", "answer": ["shoulder"] },
+              { "no": 8, "text": "Must bring: a towel and a swimming ___", "answer": ["cap"] },
+              { "no": 9, "text": "Optional item: ___", "answer": ["goggles"] },
+              { "no": 10, "text": "First evening: go to the main ___", "answer": ["reception"] }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "reading": {
+    "minutes": 20,
+    "passages": [
+      {
+        "no": 1,
+        "title": "The Rooftop Hive Problem",
+        "paragraphs": [
+          { "label": "A", "text": "In the past two decades, beehives have appeared on rooftops in cities from London to Tokyo. Hotels, office blocks and even opera houses now keep colonies of honeybees, and the number of registered hives in some city centres has more than doubled since 2010. For many owners, the hives began as a symbol of environmental commitment: a visible way of showing that a business cared about the decline of pollinating insects." },
+          { "label": "B", "text": "The decline itself is real, but it has often been misunderstood. The species most at risk are not honeybees, which are managed by beekeepers and replaced when colonies die, but the hundreds of wild bee species that nest alone in soil, hollow stems or dead wood. Honeybees are, in effect, livestock. Their total numbers worldwide have actually risen over the past fifty years, largely because of commercial demand for honey and for pollination services in agriculture." },
+          { "label": "C", "text": "This distinction matters because the two groups compete for the same limited resource: flowers. A single honeybee colony can contain 50,000 workers in summer, and together they may visit several million flowers in a day. Researchers in Paris who counted wild pollinators in the city's parks found that the more honeybee hives there were within a few hundred metres, the fewer wild bees they recorded. The study did not prove that the hives caused the decline, but the pattern was consistent across three years of data." },
+          { "label": "D", "text": "Urban beekeepers point out that cities can offer bees a surprisingly rich diet. Gardens, street trees and railway embankments flower at different times, and pesticide use is often lower than on farmland. Honey from city hives has been found to contain pollen from a wider range of plants than honey produced in the countryside. Yet a varied diet does not mean an unlimited one. When hives are concentrated in a small area, as they are in many financial districts, the available flowers may simply not be enough." },
+          { "label": "E", "text": "Some local authorities have started to respond. In 2019, one London borough asked businesses to plant flowering shrubs before installing new hives, and Paris now publishes maps showing where hive density is already high. Conservation groups go further. They argue that the money spent on rooftop hives would do more good if it were used to create habitat for wild species: patches of bare ground, piles of logs, and meadows that are cut only once or twice a year." },
+          { "label": "F", "text": "None of this means that urban beekeeping should end. Hives can be valuable in schools, where they introduce children to ecology, and a small number of well-managed colonies is unlikely to cause harm. The lesson, ecologists suggest, is that protecting pollinators requires more than a single, highly visible gesture. As one researcher put it, \"If you want to help bees, plant flowers first. The bees will find them.\"" }
+        ],
+        "groups": [
+          {
+            "type": "tfng",
+            "instruction": "Do the following statements agree with the information given in the passage? Choose TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, or NOT GIVEN if there is no information on this.",
+            "questions": [
+              { "no": 1, "text": "The number of registered hives in some city centres has increased since 2010.", "answer": "TRUE" },
+              { "no": 2, "text": "Wild bee species are generally at greater risk than honeybees.", "answer": "TRUE" },
+              { "no": 3, "text": "The global population of honeybees has fallen over the past fifty years.", "answer": "FALSE" },
+              { "no": 4, "text": "The Paris study showed that hives directly caused the fall in wild bee numbers.", "answer": "FALSE" },
+              { "no": 5, "text": "Honey from city hives is more expensive than honey from the countryside.", "answer": "NOT GIVEN" }
+            ]
+          },
+          {
+            "type": "matching",
+            "instruction": "Which paragraph contains the following information? Choose the correct letter, A–F. You may use any letter more than once.",
+            "options": [
+              { "key": "A", "text": "Paragraph A" },
+              { "key": "B", "text": "Paragraph B" },
+              { "key": "C", "text": "Paragraph C" },
+              { "key": "D", "text": "Paragraph D" },
+              { "key": "E", "text": "Paragraph E" },
+              { "key": "F", "text": "Paragraph F" }
+            ],
+            "questions": [
+              { "no": 6, "text": "a comparison between the food available to bees in cities and in the countryside", "answer": "D" },
+              { "no": 7, "text": "the reason why many owners first installed hives", "answer": "A" },
+              { "no": 8, "text": "examples of habitat that would benefit wild bees", "answer": "E" },
+              { "no": 9, "text": "a reference to an educational use of hives", "answer": "F" }
+            ]
+          },
+          {
+            "type": "completion",
+            "instruction": "Complete the summary below. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+            "title": "Competition for food",
+            "word_limit": 2,
+            "questions": [
+              { "no": 10, "text": "Honeybees and wild bees compete for ___.", "answer": ["flowers"] },
+              { "no": 11, "text": "In summer, one colony may contain 50,000 ___.", "answer": ["workers"] },
+              { "no": 12, "text": "Cities offer a varied diet, partly because ___ use is often lower than on farms.", "answer": ["pesticide"] },
+              { "no": 13, "text": "Hives concentrated in places such as ___ may not find enough flowers.", "answer": ["financial districts"] }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "writing": {
+    "minutes": 60,
+    "tasks": [
+      {
+        "no": 1,
+        "min_words": 150,
+        "prompt": "The chart below shows the number of registered beehives in three cities in 2010, 2015 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+        "chart": {
+          "type": "bar",
+          "title": "Registered beehives (fictional data)",
+          "y_label": "Number of hives",
+          "categories": ["2010", "2015", "2020"],
+          "series": [
+            { "name": "London", "values": [1200, 2600, 4100] },
+            { "name": "Paris", "values": [450, 1100, 2300] },
+            { "name": "Tokyo", "values": [300, 350, 900] }
+          ]
+        }
+      },
+      {
+        "no": 2,
+        "min_words": 250,
+        "prompt": "Some people believe that companies should be required by law to spend part of their profits on environmental projects. To what extent do you agree or disagree? Give reasons for your answer and include any relevant examples from your own knowledge or experience."
+      }
+    ]
+  }
+}

@@ -29,14 +29,19 @@ metadata:
 
 ## 学习记录（SQLite）
 
-四个雅思 Skill 共用一个本地数据库 `~/.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。数据只在用户电脑上，不上传。
+五个雅思 Skill 共用当前工作区里的 `.ielts/ielts.db`，用来记住用户的目标、练习结果和素材。
+
+- 所有路径都相对**当前工作区根目录**（启动 Claude Code 的目录）。执行命令前不要 `cd` 到别处。
+- 数据库、模考试卷、听力音频、语音模型全部放在 `.ielts/` 里，不写到工作区以外。`.ielts/.gitignore` 内容是 `*`，整个目录不会被 git 提交。
+- 数据只在用户电脑上，不上传。要全部清掉，用 `/ielts-uninstall`。
 
 ### 进入本 Skill 时：建表 + 读取（一条命令）
 
 ```bash
-mkdir -p ~/.ielts && sqlite3 -header ~/.ielts/ielts.db <<'IELTS_SQL'
--- 四个 ielts* Skill 共用这份建表语句，修改时四个 SKILL.md 一起改
-PRAGMA user_version = 1;
+mkdir -p .ielts && echo '*' > .ielts/.gitignore && sqlite3 -header .ielts/ielts.db <<'IELTS_SQL'
+-- schema:begin
+-- 五个 ielts* Skill 共用这份建表语句（schema:begin 到 schema:end）。修改时五个 SKILL.md 一起改，改完运行 python3 scripts/check_schema.py
+PRAGMA user_version = 2;
 CREATE TABLE IF NOT EXISTS profile (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   module TEXT,
@@ -91,6 +96,37 @@ CREATE TABLE IF NOT EXISTS speaking_stories (
   topics TEXT,
   part2_answer TEXT
 );
+CREATE TABLE IF NOT EXISTS listening_records (
+  id INTEGER PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  source TEXT,
+  correct INTEGER, total INTEGER,
+  main_cause TEXT
+);
+CREATE TABLE IF NOT EXISTS listening_mistakes (
+  id INTEGER PRIMARY KEY,
+  record_id INTEGER NOT NULL REFERENCES listening_records(id) ON DELETE CASCADE,
+  question_no TEXT,
+  question_type TEXT NOT NULL,
+  cause TEXT NOT NULL,
+  note TEXT
+);
+CREATE TABLE IF NOT EXISTS exam_attempts (
+  id INTEGER PRIMARY KEY,
+  exam_id TEXT NOT NULL UNIQUE,
+  title TEXT,
+  sections TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'started' CHECK (status IN ('started','submitted','reviewed')),
+  started_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  submitted_at TEXT,
+  answers_json TEXT,
+  result_json TEXT,
+  listening_record_id INTEGER REFERENCES listening_records(id) ON DELETE SET NULL,
+  reading_record_id INTEGER REFERENCES reading_records(id) ON DELETE SET NULL,
+  listening_band REAL,
+  reading_band REAL
+);
+-- schema:end
 SELECT target_band, speaking FROM profile;
 SELECT id, story_group, title, topics, updated_at
 FROM speaking_stories ORDER BY story_group, id;
@@ -104,7 +140,7 @@ IELTS_SQL
 
 ### 写入约定
 
-- 写入同样用 `sqlite3 ~/.ielts/ielts.db <<'IELTS_SQL' ... IELTS_SQL`。分隔符带单引号，shell 不会展开用户文本里的 `$` 和反引号。
+- 写入同样用 `sqlite3 .ielts/ielts.db <<'IELTS_SQL' ... IELTS_SQL`。分隔符带单引号，shell 不会展开用户文本里的 `$` 和反引号。
 - SQL 字符串里的单引号写成两个：`It's` → `'It''s'`。
 - 用户没提供的字段写 `NULL`，不要编造。
 - 一次练习只写一次，放在一条命令里。写完用一句话告诉用户存了什么，不贴 SQL。
@@ -118,7 +154,7 @@ IELTS_SQL
 - **写**：生成新故事、或给已有故事加覆盖话题、或升级了某个故事的 Part 2 回答之后，按标题写入 `speaking_stories`（同标题自动更新）。
 
 ```bash
-sqlite3 ~/.ielts/ielts.db <<'IELTS_SQL'
+sqlite3 .ielts/ielts.db <<'IELTS_SQL'
 INSERT INTO speaking_stories (story_group, title, topics, part2_answer)
 VALUES ('旅行/地点', '香港旅行', 'Describe a city you visited; Describe a happy experience', 'I''d like to talk about ...')
 ON CONFLICT(title) DO UPDATE SET
