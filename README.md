@@ -1,6 +1,6 @@
 # IELTS AI 学习系统
 
-> 免费开源版 v1.0：4 个 Claude Code Skill，装上就能用。<br>
+> 免费开源版 v1.1：4 个 Claude Code Skill，装上就能用，练习记录存在本机 SQLite。<br>
 > 完整版已更新到 **V5.0**：12 个 AI 教练 + 雅思 GO 急救模式 + 32 份 PDF + 49 万字分科专题知识库 + 剑 10–20 真题库 + 机考台 + 数据看板。
 
 [免费版安装](#免费版怎么安装) · [V5.0 有什么](#v50) · [查看完整产品页](https://zhanlinyan.com/products/ielts-skills)
@@ -16,7 +16,7 @@
 
 ## 先说清楚：这个仓库里有什么
 
-这个仓库公开的是 **v1.0 免费版**，包括 4 个无状态 Skill：
+这个仓库公开的是 **v1.1 免费版**，包括 4 个 Skill：
 
 | Skill | 能帮你做什么 | 常用说法 |
 |---|---|---|
@@ -25,7 +25,18 @@
 | `/ielts-reading` | 阅读错题分析、同义替换、T/F/NG 拆解 | “这道阅读为什么错” |
 | `/ielts-speaking` | Part 2 故事、Part 3 追问和表达训练 | “帮我准备口语素材” |
 
-免费版完全无状态，不写学习档案，不需要 npm、Python 或数据库。4 个 Skill 都是 Markdown 文件，采用 MIT License，可以直接使用、修改和二次开发。
+免费版会把基础学习记录存在本机 `~/.ielts/ielts.db`（SQLite），四个 Skill 共用：
+
+| 记什么 | 哪个 Skill 写 | 下次怎么用 |
+|---|---|---|
+| 目标分、考试日期、四科当前分 | `/ielts` | 不用每次重新摸底，直接告诉你距考试几天、差几分 |
+| 每篇作文的四维分和最主要问题 | `/ielts-writing` | 和上次比，反复出现的问题优先改 |
+| 阅读错题的题型、错因和同义替换 | `/ielts-reading` | 点名反复犯的错；说「复习同义替换」抽查词表 |
+| 口语万能故事和覆盖的话题 | `/ielts-speaking` | 新话题先用已有故事改，不重复准备 |
+
+需要系统里有 `sqlite3` 命令：macOS 和大多数 Linux 自带；Windows 需要自己安装（如 `winget install SQLite.SQLite`）。没有 `sqlite3` 时，Skill 会提示一次，然后照常训练、不保存记录。数据只在本机，不上传；对 `/ielts` 说「清空记录」可以删除。
+
+不需要 npm、Python 或数据库服务。4 个 Skill 都是 Markdown 文件，采用 MIT License，可以直接使用、修改和二次开发。
 
 **完整版 V5.0 不在这个公开仓库里。** 它是单独交付的付费产品，不会因为克隆本仓库自动获得。
 
@@ -216,7 +227,7 @@ ielts-claude-skills/
 ## 二次开发
 
 1. Fork 本仓库。
-2. 修改对应的 `SKILL.md`。
+2. 修改对应的 `SKILL.md`。如果要改数据库表结构，四个 `SKILL.md` 里的建表语句要一起改，并把 `PRAGMA user_version` 加 1。
 3. 重新复制到 `~/.claude/skills/`。
 4. 重启 Claude Code。
 
@@ -228,7 +239,7 @@ ielts-claude-skills/
 
 [MIT](./LICENSE)
 
-本仓库中的 v1.0 免费版可以使用、修改和商用。V5.0 完整版及其交付资料不适用本仓库的 MIT License。
+本仓库中的免费版可以使用、修改和商用。V5.0 完整版及其交付资料不适用本仓库的 MIT License。
 
 ---
 
