@@ -238,6 +238,18 @@ ls .ielts/tts/venv/bin/python .ielts/tts/kokoro-v1.0.onnx .ielts/tts/voices-v1.0
 
 改了句子或单词后重新运行上面的命令，只会补合成缺的音频；要全部重来加 `--force`。
 
+**单词发音更自然（macOS）**：Kokoro 合成整句还行，单个词常常不自然，英音音色也偏弱。macOS 的高级语音（Premium / Enhanced）读单词明显更好，而且免费、离线。
+
+1. 看用户装了哪些英语语音：`python3 <skill 目录>/server.py voices`
+2. 没有带 Premium / Enhanced 的英式语音 → 请用户自己在「系统设置 → 辅助功能 → 朗读内容 → 系统声音 → 管理声音」里，从「英语（英国）」下载一个（例如 Jamie 或 Serena），下载好再继续。
+3. 指定语音，重做单词和语法例句的音频（录音句不变，仍是 Kokoro 的多人对话）：
+
+   ```bash
+   .ielts/tts/venv/bin/python <skill 目录>/server.py audio <material_id> --say-voice "<语音名>" --only word --only grammar --force
+   ```
+
+   语音名照 `voices` 输出原样抄。指定一次后会记在 `.ielts/study/config.json`，以后新材料的单词和语法例句自动用它。
+
 ### Step 4：打开学习站
 
 1. 看本地服务是否在运行：

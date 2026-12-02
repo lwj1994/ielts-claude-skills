@@ -4,8 +4,10 @@
   python3 server.py serve [--port 8770]       启动学习站（只监听 127.0.0.1）
   python3 server.py check <material_id>       校验 .ielts/study/<material_id>/material.json
   python3 server.py init-db                   按 SKILL.md 里的建表语句初始化数据库
-  .ielts/tts/venv/bin/python server.py audio <material_id> [--force]
-                                              用 Kokoro 给材料合成逐句、逐词、语法例句音频
+  .ielts/tts/venv/bin/python server.py audio <material_id> [--force] [--only word] [--say-voice 名字]
+                                              合成逐句、逐词、语法例句音频。录音句用 Kokoro；
+                                              指定过 macOS 语音后，单词和语法例句改用它
+  python3 server.py voices                    列出 macOS 已安装的英语语音
 
 在工作区根目录运行。数据目录默认是当前目录下的 .ielts/，可用环境变量 IELTS_HOME 覆盖。
 学习材料由 Claude 按 SKILL.md 的格式写进 .ielts/study/<material_id>/material.json；
@@ -120,17 +122,59 @@ def sentence_voice(material, sentence):
 
 
 def audio_jobs(material):
-    """(文件名, 朗读文本, 音色, 语速)。服务端和合成脚本共用同一套命名。"""
+    """(文件名, 朗读文本, Kokoro 音色, 语速, 类别)。服务端和合成命令共用同一套命名。
+    类别：sentence = 原文录音句，word = 单词，grammar = 原文以外的语法例句。"""
     jobs = []
     for s in material.get("sentences") or []:
-        jobs.append(("s-%s.wav" % s.get("no"), s.get("text", ""), sentence_voice(material, s), 1.0))
+        jobs.append(("s-%s.wav" % s.get("no"), s.get("text", ""), sentence_voice(material, s), 1.0, "sentence"))
     for w in material.get("words") or []:
-        jobs.append(("w-%s.wav" % slug(w.get("word", "")), spoken_word(w.get("word", "")), WORD_VOICE, 0.9))
+        jobs.append(("w-%s.wav" % slug(w.get("word", "")), spoken_word(w.get("word", "")), WORD_VOICE, 0.9, "word"))
     for g in material.get("grammar") or []:
         for i, ex in enumerate(g.get("examples") or [], 1):
             if not ex.get("sentence"):
-                jobs.append(("g-%s-%d.wav" % (g.get("id"), i), ex.get("en", ""), DEFAULT_VOICE, 0.95))
+                jobs.append(("g-%s-%d.wav" % (g.get("id"), i), ex.get("en", ""), DEFAULT_VOICE, 0.95, "grammar"))
     return jobs
+
+
+# ---------------------------------------------------------------- macOS 系统语音
+
+CONFIG_PATH = STUDY_DIR / "config.json"
+# say 的语速（词 / 分钟）：单词放慢一点，例句接近自然语速
+SAY_RATE = {"word": 150, "grammar": 175}
+
+
+def load_config():
+    try:
+        return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_config(cfg):
+    STUDY_DIR.mkdir(parents=True, exist_ok=True)
+    CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def say_voices():
+    """macOS 上已安装的英语语音：[(名字, 地区)]。不是 macOS 时返回空列表。"""
+    import subprocess
+    try:
+        out = subprocess.run(["say", "-v", "?"], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    voices = []
+    for line in out.splitlines():
+        m = re.match(r"^(.*?)\s+([a-z]{2,3}_[A-Za-z0-9]+)\s+#", line)
+        item = (m.group(1).strip(), m.group(2)) if m else None
+        if item and item[1].startswith("en_") and item not in voices:
+            voices.append(item)
+    return voices
+
+
+def say_to_wav(text, voice, rate, path):
+    import subprocess
+    subprocess.run(["say", "-v", voice, "-r", str(rate), "--file-format=WAVE",
+                    "--data-format=LEI16@24000", "-o", str(path), text], check=True)
 
 
 def validate_material(m, material_id):
@@ -481,7 +525,21 @@ def cmd_check(material_id):
     return 1 if errors else 0
 
 
-def cmd_audio(material_id, force):
+def cmd_voices():
+    voices = say_voices()
+    if not voices:
+        print("没找到 macOS 系统语音（不是 macOS，或者 say 命令不可用）。")
+        return 1
+    current = load_config().get("say_voice")
+    for name, locale in voices:
+        tag = "  ← 正在使用" if name == current else ""
+        print("%-32s %s%s" % (name, locale, tag))
+    print("\n名字里带 Premium / Enhanced（高级 / 增强）的音质最好。"
+          "下载：系统设置 → 辅助功能 → 朗读内容 → 系统声音 → 管理声音。")
+    return 0
+
+
+def cmd_audio(material_id, force, only, say_voice):
     import wave
     try:
         m = load_material(material_id)
@@ -490,31 +548,57 @@ def cmd_audio(material_id, force):
     errors = validate_material(m, material_id)[0]
     if errors:
         raise SystemExit("材料校验失败，先运行 check 修好：\n" + "\n".join(errors))
-    model, voices = TTS_HOME / "kokoro-v1.0.onnx", TTS_HOME / "voices-v1.0.bin"
-    for f in (model, voices):
-        if not f.is_file():
-            raise SystemExit("找不到模型文件：%s（先按 ielts-exam 的 SKILL.md 安装听力合成）" % f)
-    try:
-        import numpy as np
-        from kokoro_onnx import Kokoro
-    except ImportError:
-        raise SystemExit("当前 Python 没装 kokoro-onnx，请用 .ielts/tts/venv/bin/python 运行")
-    kokoro = Kokoro(str(model), str(voices))
+
+    cfg = load_config()
+    if say_voice:
+        names = [n for n, _ in say_voices()]
+        if say_voice not in names:
+            en_gb = [n for n, loc in say_voices() if loc == "en_GB"]
+            raise SystemExit("系统里没有语音 %r。已安装的英式语音：%s\n先在系统设置里下载，"
+                             "或运行 server.py voices 查看全部。" % (say_voice, "、".join(en_gb) or "无"))
+        if cfg.get("say_voice") != say_voice:
+            cfg["say_voice"] = say_voice
+            save_config(cfg)
+            print("以后单词和语法例句默认用 macOS 语音：%s（记在 %s）" % (say_voice, CONFIG_PATH))
+    use_say = cfg.get("say_voice")
+    if use_say and use_say not in [n for n, _ in say_voices()]:
+        print("提醒：配置里的 macOS 语音 %r 不可用，这次改用 Kokoro。" % use_say)
+        use_say = None
+
     out = material_dir(material_id) / "audio"
     out.mkdir(exist_ok=True)
-    jobs = [j for j in audio_jobs(m) if force or not (out / j[0]).is_file()]
-    for i, (name, text, voice, speed) in enumerate(jobs, 1):
-        lang = "en-gb" if voice.startswith("b") else "en-us"
-        samples, rate = kokoro.create(text, voice=voice, speed=speed, lang=lang)
-        pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
-        with wave.open(str(out / name), "wb") as w:
-            w.setnchannels(1)
-            w.setsampwidth(2)
-            w.setframerate(rate)
-            w.writeframes(pcm.tobytes())
+    jobs = [j for j in audio_jobs(m)
+            if (not only or j[4] in only) and (force or not (out / j[0]).is_file())]
+    need_kokoro = any(not (use_say and j[4] in SAY_RATE) for j in jobs)
+    kokoro = None
+    if need_kokoro:
+        model, voices = TTS_HOME / "kokoro-v1.0.onnx", TTS_HOME / "voices-v1.0.bin"
+        for f in (model, voices):
+            if not f.is_file():
+                raise SystemExit("找不到模型文件：%s（先按 ielts-exam 的 SKILL.md 安装听力合成）" % f)
+        try:
+            import numpy as np
+            from kokoro_onnx import Kokoro
+        except ImportError:
+            raise SystemExit("当前 Python 没装 kokoro-onnx，请用 .ielts/tts/venv/bin/python 运行")
+        kokoro = Kokoro(str(model), str(voices))
+
+    for i, (name, text, voice, speed, kind) in enumerate(jobs, 1):
+        if use_say and kind in SAY_RATE:
+            say_to_wav(text, use_say, SAY_RATE[kind], out / name)
+        else:
+            lang = "en-gb" if voice.startswith("b") else "en-us"
+            samples, rate = kokoro.create(text, voice=voice, speed=speed, lang=lang)
+            pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
+            with wave.open(str(out / name), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(rate)
+                w.writeframes(pcm.tobytes())
         sys.stdout.write("\r合成音频 %d/%d" % (i, len(jobs)))
         sys.stdout.flush()
-    print("\n完成：新合成 %d 段，共 %d 段" % (len(jobs), len(audio_jobs(m))))
+    print("\n完成：新合成 %d 段，共 %d 段%s" % (
+        len(jobs), len(audio_jobs(m)), "；单词和语法例句用 macOS 语音 %s" % use_say if use_say else ""))
 
 
 def main():
@@ -527,13 +611,19 @@ def main():
     audio = sub.add_parser("audio")
     audio.add_argument("material_id")
     audio.add_argument("--force", action="store_true", help="已有音频也重新合成")
+    audio.add_argument("--only", choices=["sentence", "word", "grammar"], action="append",
+                       help="只合成某一类，可重复：录音句 / 单词 / 语法例句")
+    audio.add_argument("--say-voice", help="单词和语法例句改用这个 macOS 语音（会记住），如 \"Jamie (Premium)\"")
+    sub.add_parser("voices", help="列出 macOS 已安装的英语语音")
     sub.add_parser("init-db")
     args = parser.parse_args()
 
     if args.cmd == "check":
         sys.exit(cmd_check(args.material_id))
     if args.cmd == "audio":
-        return cmd_audio(args.material_id, args.force)
+        return cmd_audio(args.material_id, args.force, set(args.only or []), args.say_voice)
+    if args.cmd == "voices":
+        sys.exit(cmd_voices())
     init_db()
     if args.cmd == "init-db":
         print("数据库已就绪：%s" % DB_PATH)
